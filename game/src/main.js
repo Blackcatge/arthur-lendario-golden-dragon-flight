@@ -735,7 +735,7 @@ const crystal = new THREE.Group();
    black mist, Morgana on a translucent lilac dragon of pure magic. */
 const CHARACTERS = [
   { id: 'arthur', name: 'Arthur', mount: 'Dragão Dourado',
-    gold: 0xdd982e, goldBright: 0xf2bc4a, belly: 0xf6e3b8, membrane: 0x9c3d10,
+    gold: 0xdd982e, goldBright: 0xf2bc4a, belly: 0xf6e3b8, membrane: 0x7e2c0c,
     opacity: 1, emissive: 0x6e2806, emissiveI: 0.4, trail: 0xffb84d },
   { id: 'merlin', name: 'Merlin', mount: 'Pegasus',
     gold: 0xf3ead8, goldBright: 0xffffff, belly: 0xe8dcc4, membrane: 0xf6efdd,
@@ -917,6 +917,19 @@ const riders = {
   morgana: buildRider({ cloth: 0x1c1426, cloth2: 0x5e3a8e, cape: 0x2c1c48, slim: true,
     skin: 0xf0d8c8, hair: 0x1c1226, eyes: 0x8a3fe0, eyeGlow: 0.5, longHair: true, crown: true }),
 };
+const spriteRiders = {};
+{
+  const loader = new THREE.TextureLoader();
+  for (const c of CHARACTERS) {
+    const tex = loader.load('assets/' + c.id + '.png');
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true,
+      alphaTest: 0.08, side: THREE.DoubleSide, depthWrite: true });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 13.3), mat);
+    plane.position.set(0, 6.7, 0.6); plane.visible = false;
+    dragonBody.add(plane); spriteRiders[c.id] = plane;
+  }
+}
 function selectCharacter(index) {
   currentChar = ((index % CHARACTERS.length) + CHARACTERS.length) % CHARACTERS.length;
   const c = CHARACTERS[currentChar];
@@ -938,7 +951,8 @@ function selectCharacter(index) {
   dragonOnly.forEach(o => { o.visible = !pegasus; });
   pegasusExtras.visible = pegasus;
   featherGroups.forEach(f => { f.visible = pegasus; });
-  for (const [id, rider] of Object.entries(riders)) rider.visible = id === c.id;
+  for (const rider of Object.values(riders)) rider.visible = false; // polygon riders retired
+  for (const [id, spr] of Object.entries(spriteRiders)) spr.visible = id === c.id && !Game.cockpit;
   document.querySelectorAll('.charCard').forEach((card, i) =>
     card.classList.toggle('sel', i === currentChar));
   const sub = document.getElementById('charLine');
@@ -1228,7 +1242,18 @@ window.addEventListener('mousemove', e => {
 });
 window.addEventListener('mousedown', () => { mouseFire = true; Game.onTap(); });
 window.addEventListener('mouseup', () => { mouseFire = false; });
-window.addEventListener('touchstart', e => { Game.onTap(); }, { passive: true });
+window.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  mouseSteer.x = (t.clientX / window.innerWidth) * 2 - 1;
+  mouseSteer.y = (t.clientY / window.innerHeight) * 2 - 1;
+  mouseSteer.active = true; Game.onTap();
+}, { passive: true });
+window.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  mouseSteer.x = (t.clientX / window.innerWidth) * 2 - 1;
+  mouseSteer.y = (t.clientY / window.innerHeight) * 2 - 1;
+  mouseSteer.active = true; e.preventDefault();
+}, { passive: false });
 
 /* ============================== live chat & HUD ============================== */
 const CHAT_LINES = [
@@ -1371,7 +1396,7 @@ const Game = {
     if (this.mode === 'flying') return;
     this.reset();
     this.mode = 'flying';
-    hud.title.classList.add('hidden');
+    hud.title.classList.add('hidden'); document.body.classList.remove('poster');
     AudioSys.init();
     toast('Atravesse os 8 anéis do Cristal!');
   },
@@ -1386,7 +1411,7 @@ const Game = {
     if (code === 'KeyC' && this.mode === 'flying') {
       this.cockpit = !this.cockpit;
       visor.visible = this.cockpit;
-      riders[CHARACTERS[currentChar].id].visible = !this.cockpit;
+      spriteRiders[CHARACTERS[currentChar].id].visible = !this.cockpit;
       toast(this.cockpit ? 'Visor do Cristal' : 'Vista do dragão');
     }
     if (code === 'KeyP' && this.mode === 'flying') {
@@ -1586,6 +1611,13 @@ function animateDragon(t, dt) {
     rider.userData.chaosOrb.position.y = 3.4 + Math.sin(t * 2.1) * 0.3;
     rider.userData.chaosOrb.rotation.y = t * 1.6;
   }
+  const spr = spriteRiders[CHARACTERS[currentChar].id];
+  if (spr.visible) { // cylindrical billboard: face the camera, keep the lean
+    _v1.copy(camera.position); dragonBody.worldToLocal(_v1);
+    spr.rotation.y = Math.atan2(_v1.x - spr.position.x, _v1.z - spr.position.z);
+    spr.rotation.z = -Game.roll * 0.35;
+    spr.position.y = 6.7 + Math.sin(t * beatRate * Math.PI) * 0.35;
+  }
   if (rider !== arthur && rider.userData.cape) { // cloth wave for the other capes
     const cp = rider.userData.cape.geometry.attributes.position, base = rider.userData.capeBase;
     for (let i = 0; i < cp.count; i++) {
@@ -1782,7 +1814,7 @@ function updateHUD(dt) {
 function stageShot(name) {
   Game.reset();
   Game.mode = 'flying';
-  hud.title.classList.add('hidden');
+  hud.title.classList.add('hidden'); document.body.classList.remove('poster');
   const place = (x, y, z, yaw, pitch, roll, speed, passed, viewers, score, time) => {
     Game.pos.set(x, y, z); Game.yaw = yaw; Game.pitch = pitch; Game.roll = roll;
     Game.speed = speed; Game.viewers = viewers; Game.score = score; Game.time = time;
@@ -1799,7 +1831,7 @@ function stageShot(name) {
     place(-58, 140, -196, -0.38, -0.03, -0.34, 58, 3, 6912, 3000, 71);
   } else if (name === 'cockpit') {
     place(38, 116, -428, 0.42, -0.02, 0.16, 55, 4, 8430, 4000, 96);
-    Game.cockpit = true; visor.visible = true; riders[CHARACTERS[currentChar].id].visible = false;
+    Game.cockpit = true; visor.visible = true; spriteRiders[CHARACTERS[currentChar].id].visible = false;
     drawVisor({ alt: 74, speedKmh: 198, heading: 24, cardinal: 'NE',
       pitch: -0.02, roll: 0.16, viewers: Game.viewers });
   } else if (name === 'castle') {
