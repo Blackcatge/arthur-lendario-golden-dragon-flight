@@ -925,10 +925,16 @@ const spriteRiders = {};
     tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true,
       alphaTest: 0.08, side: THREE.DoubleSide, depthWrite: true });
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(12.5, 13.3), mat);
-    plane.position.set(0, 6.7, 0.6); plane.visible = false;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 11.4), mat);
+    plane.position.set(0, 4.55, 0.35); plane.visible = false;
     dragonBody.add(plane); spriteRiders[c.id] = plane;
   }
+}
+{ // leather saddle grounding the rider on the mount
+  const saddle = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 16),
+    new THREE.MeshStandardMaterial({ color: 0x3a2113, roughness: 0.75 }));
+  saddle.scale.set(0.95, 0.34, 1.25); saddle.position.set(0, 2.35, 0.35);
+  saddle.castShadow = true; dragonBody.add(saddle);
 }
 function selectCharacter(index) {
   currentChar = ((index % CHARACTERS.length) + CHARACTERS.length) % CHARACTERS.length;
@@ -1616,7 +1622,7 @@ function animateDragon(t, dt) {
     _v1.copy(camera.position); dragonBody.worldToLocal(_v1);
     spr.rotation.y = Math.atan2(_v1.x - spr.position.x, _v1.z - spr.position.z);
     spr.rotation.z = -Game.roll * 0.35;
-    spr.position.y = 6.7 + Math.sin(t * beatRate * Math.PI) * 0.35;
+    spr.position.y = 4.55 + Math.sin(t * beatRate * Math.PI) * 0.22;
   }
   if (rider !== arthur && rider.userData.cape) { // cloth wave for the other capes
     const cp = rider.userData.cape.geometry.attributes.position, base = rider.userData.capeBase;
