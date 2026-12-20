@@ -4,8 +4,10 @@
 [![rank](https://make.fun/badge/best-flight-game-20261220-1200/Blackcatge/arthur-lendario-golden-dragon-flight/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261220-1200/Blackcatge/arthur-lendario-golden-dragon-flight/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
 
-**Arthur Lendário — Golden Dragon Flight.** Arthur, the medieval streamer, rides the
-golden dragon over a sunset valley while the Recording Crystal broadcasts live:
+**Arthur Lendário — Golden Dragon Flight.** Pick your rider — Arthur on the golden
+dragon, Merlin on a pegasus, Lenora on a dragon of black mist, Morgana on a
+translucent lilac dragon of pure magic — and fly the sunset valley while the
+Recording Crystal broadcasts live:
 thread the **8 Crystal rings**, manage the dragon's vigor and your flight energy,
 mind the stall, and land on the red carpet of Camelot's torch-lit courtyard —
 with Morgana, Merlin, Lenora and Carmila heckling in the live chat.
@@ -24,7 +26,7 @@ node serve.ts
 # then open http://localhost:8080
 ```
 
-Controls: **W/S** or **↑/↓** climb and dive · **A/D** bank and turn ·
+Character select: **1–4** or click a card. Controls: **W/S** or **↑/↓** climb and dive · **A/D** bank and turn ·
 **Shift** boost · **Space** flap · **F** brake · **X** fire breath ·
 **C** Crystal visor · **P** pause · **M** mute · **R** restart. The mouse
 also steers.
