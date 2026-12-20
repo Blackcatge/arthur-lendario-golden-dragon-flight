@@ -1,0 +1,6 @@
+[
+  { "name": "1-cover-ring.jpg", "query": "?shot=cover&seed=7" },
+  { "name": "2-rings-slopes.jpg", "query": "?shot=rings&seed=7" },
+  { "name": "3-visor-cockpit.jpg", "query": "?shot=cockpit&seed=7" },
+  { "name": "4-camelot-approach.jpg", "query": "?shot=castle&seed=7" }
+]

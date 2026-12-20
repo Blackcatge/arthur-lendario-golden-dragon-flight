@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Arthur Lendário — Golden Dragon Flight</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1030;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: #fff; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel { background: rgba(10, 14, 38, .74); border: 1px solid rgba(140, 220, 255, .45);
+    border-radius: 12px; backdrop-filter: blur(6px); box-shadow: 0 4px 24px rgba(0,0,0,.35); }
+  #live { position: fixed; top: 16px; left: 16px; padding: 10px 14px 9px; min-width: 196px; z-index: 5; }
+  #live .row { display: flex; align-items: center; gap: 8px; }
+  #livedot { width: 11px; height: 11px; border-radius: 50%; background: #ff2e4d;
+    box-shadow: 0 0 10px #ff2e4d; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #live b { letter-spacing: .14em; font-size: 15px; }
+  #viewers { margin-left: auto; font-variant-numeric: tabular-nums; color: #bfe9ff; font-weight: 600; }
+  #live .sub { margin-top: 3px; font-size: 12px; color: #d9c9ff; letter-spacing: .04em; }
+  #hearts { position: fixed; left: 238px; top: 14px; width: 60px; height: 120px; z-index: 5; pointer-events: none; }
+  .heart { position: absolute; bottom: 0; color: #ff5d8f; text-shadow: 0 0 8px rgba(255,60,120,.8);
+    animation: floatUp 2.6s ease-out forwards; }
+  @keyframes floatUp { to { transform: translateY(-110px) translateX(14px) scale(1.25); opacity: 0; } }
+  #chat { position: fixed; left: 16px; bottom: 16px; width: 308px; padding: 10px 12px; z-index: 5;
+    font-size: 13.5px; line-height: 1.45; }
+  #chat .msg { margin: 3px 0; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  #chat .who { font-weight: 700; }
+  .morgana { color: #c99aff; } .merlin { color: #8fd8ff; } .lenora { color: #ff8fa8; }
+  .carmila { color: #ffd28f; } .viewer { color: #a8e6b0; }
+  #objective { position: fixed; top: 16px; right: 16px; padding: 10px 16px; text-align: right; z-index: 5; }
+  #objective .rings { font-size: 24px; font-weight: 800; letter-spacing: .06em; color: #ffe9a8; }
+  #objective .rings span { color: #7fe7ff; }
+  #objective .meta { font-size: 12.5px; color: #d9c9ff; font-variant-numeric: tabular-nums; }
+  #compass { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); width: 340px; height: 34px;
+    overflow: hidden; z-index: 5; }
+  #compassStrip { position: absolute; top: 0; left: 0; height: 100%; white-space: nowrap;
+    font-weight: 700; font-size: 14px; line-height: 34px; color: #eaf6ff; will-change: transform; }
+  #compassStrip i { display: inline-block; width: 56px; text-align: center; font-style: normal; }
+  #compassStrip i.card { color: #ffd76a; font-size: 16px; }
+  #compass .needle { position: absolute; left: 50%; top: 0; width: 2px; height: 100%;
+    background: #ff2e4d; box-shadow: 0 0 8px #ff2e4d; }
+  #instruments { position: fixed; right: 16px; bottom: 16px; padding: 12px 16px; z-index: 5; width: 264px; }
+  #instruments .grid { display: flex; justify-content: space-between; text-align: center; }
+  #instruments .lab { font-size: 9.5px; letter-spacing: .1em; color: #9fd8ff; }
+  #instruments .val { font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  #instruments .unit { font-size: 11px; color: #d9c9ff; font-weight: 600; }
+  .bar { margin-top: 9px; }
+  .bar .lab { display: flex; justify-content: space-between; font-size: 10.5px;
+    letter-spacing: .16em; color: #9fd8ff; margin-bottom: 3px; }
+  .bar .track { height: 9px; border-radius: 5px; background: rgba(255,255,255,.16); overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 5px; transition: width .12s linear; }
+  #vigorFill { background: linear-gradient(90deg, #ff9a3d, #ffd76a); }
+  #speedFill { background: linear-gradient(90deg, #2ec5ff, #7fe7ff); }
+  #stall { display: none; margin-top: 8px; text-align: center; font-weight: 800; letter-spacing: .2em;
+    color: #ff5d5d; animation: pulse .5s infinite; }
+  #reticle { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 4;
+    color: rgba(190,240,255,.85); font-size: 22px; pointer-events: none; text-shadow: 0 0 8px rgba(0,180,255,.8); }
+  #marker { position: fixed; z-index: 4; transform: translate(-50%,-50%); pointer-events: none;
+    color: #ffd76a; font-weight: 800; font-size: 13px; text-align: center;
+    text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  #marker .diamond { font-size: 20px; color: #7fe7ff; text-shadow: 0 0 12px rgba(60,220,255,.95); }
+  #toast { position: fixed; left: 50%; top: 21%; transform: translateX(-50%); z-index: 6;
+    font-size: 30px; font-weight: 800; letter-spacing: .08em; color: #ffe9a8; opacity: 0;
+    text-shadow: 0 2px 18px rgba(0,0,0,.75), 0 0 34px rgba(255,180,60,.55); transition: opacity .25s; pointer-events: none; }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+    background: radial-gradient(ellipse at 50% 72%, rgba(20,8,40,0) 30%, rgba(14,6,34,.62) 100%); }
+  .overlay.hidden { display: none; }
+  .kicker { letter-spacing: .42em; font-size: 13px; font-weight: 700; color: #7fe7ff; text-transform: uppercase; }
+  h1 { margin: 8px 0 2px; font-size: 64px; line-height: 1.02; font-weight: 900; letter-spacing: .01em;
+    background: linear-gradient(180deg, #fff6d8, #ffd76a 55%, #ff9a3d); -webkit-background-clip: text;
+    background-clip: text; color: transparent; filter: drop-shadow(0 3px 14px rgba(0,0,0,.55)); }
+  .subtitle { font-size: 19px; color: #f3e9ff; text-shadow: 0 1px 8px rgba(0,0,0,.8); max-width: 720px; }
+  .controls { margin-top: 20px; padding: 14px 22px; font-size: 14.5px; line-height: 1.9; color: #eaf2ff; }
+  .controls b { color: #ffd76a; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35);
+    border-bottom-width: 3px; border-radius: 6px; padding: 1px 8px; margin: 0 2px; font-size: 13px; }
+  .start { margin-top: 22px; font-size: 20px; font-weight: 800; letter-spacing: .12em; color: #fff;
+    animation: pulse 1.4s infinite; text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+  #endStats { font-size: 19px; line-height: 1.75; color: #f3e9ff; text-shadow: 0 1px 8px rgba(0,0,0,.85); }
+  #endStats b { color: #ffd76a; }
+  #vignette { position: fixed; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 62%, rgba(24,6,44,.42) 100%); }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Arthur Lendário — Golden Dragon Flight: voe com Arthur no dragão dourado, atravesse os 8 anéis do Cristal e pouse em Camelot"></canvas>
+<div id="vignette"></div>
+
+<div id="live" class="panel">
+  <div class="row"><span id="livedot"></span><b>AO VIVO</b><span id="viewers">👁 1.248</span></div>
+  <div class="sub">Arthur voando sobre o vale · Cristal de Gravação</div>
+</div>
+<div id="hearts"></div>
+
+<div id="compass" class="panel"><div id="compassStrip"></div><div class="needle"></div></div>
+
+<div id="objective" class="panel">
+  <div class="rings">◍ <span id="ringCount">0</span>/8 anéis</div>
+  <div class="meta"><span id="clock">0:00</span> · <span id="score">0</span> pts · pouse em Camelot</div>
+</div>
+
+<div id="chat" class="panel"></div>
+
+<div id="instruments" class="panel">
+  <div class="grid">
+    <div><div class="lab">ALTITUDE</div><div class="val" id="alt">0</div><div class="unit">metros</div></div>
+    <div><div class="lab">VELOCIDADE</div><div class="val" id="spd">0</div><div class="unit">km/h</div></div>
+    <div><div class="lab">PROA</div><div class="val" id="hdg">000°</div><div class="unit" id="hdgCard">N</div></div>
+  </div>
+  <div class="bar"><div class="lab"><span>VIGOR DO DRAGÃO</span><span id="vigorPct">100%</span></div>
+    <div class="track"><div class="fill" id="vigorFill" style="width:100%"></div></div></div>
+  <div class="bar"><div class="lab"><span>ENERGIA DE VOO</span><span id="speedPct">0%</span></div>
+    <div class="track"><div class="fill" id="speedFill" style="width:0%"></div></div></div>
+  <div id="stall">⚠ STALL ⚠</div>
+</div>
+
+<div id="reticle">＋</div>
+<div id="marker"><div class="diamond">◆</div><div id="markerDist">0 m</div></div>
+<div id="toast"></div>
+
+<div id="title" class="overlay">
+  <div class="kicker">Transmissão ao vivo do Cristal</div>
+  <h1>Arthur Lendário</h1>
+  <div class="subtitle"><b>Golden Dragon Flight</b> — monte no dragão dourado, atravesse os
+    <b>8 anéis do Cristal</b> sobre o vale ao pôr do sol e pouse no pátio de Camelot,
+    com o reino inteiro assistindo.</div>
+  <div class="controls panel">
+    <b>W</b><b>S</b> ou <b>↑</b><b>↓</b> subir e mergulhar &nbsp;·&nbsp; <b>A</b><b>D</b> inclinar e virar<br>
+    <b>Shift</b> disparada &nbsp;·&nbsp; <b>Espaço</b> bater asas &nbsp;·&nbsp; <b>F</b> frear &nbsp;·&nbsp;
+    <b>X</b> sopro de fogo &nbsp;·&nbsp; <b>C</b> visor do Cristal &nbsp;·&nbsp; mouse também pilota
+  </div>
+  <div class="start">CLIQUE OU APERTE ENTER PARA VOAR</div>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="kicker" id="endKicker">Transmissão encerrada</div>
+  <h1 id="endTitle">Pouso lendário!</h1>
+  <div id="endStats"></div>
+  <div class="start">APERTE R PARA VOAR DE NOVO</div>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script src="./vendor/three.min.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>
