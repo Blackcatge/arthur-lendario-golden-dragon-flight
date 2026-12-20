@@ -102,7 +102,7 @@ fill.position.set(520, 190, 920); scene.add(fill);
 
 /* ============================== terrain ============================== */
 {
-  const SIZE = 4600, SEG = 176;
+  const SIZE = 4600, SEG = 232;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
@@ -122,13 +122,13 @@ fill.position.set(520, 190, 920); scene.add(fill);
     c.lerp(cRock, smooth(16, 42, slope));
     c.lerp(cRock, smooth(190, 300, h) * 0.65);
     c.lerp(cSnow, smooth(300, 410, h));
-    const shade = 0.92 + rand() * 0.16; // per-vertex sparkle keeps facets alive
+    const shade = 0.97 + noise2(x * 9, z * 9) * 0.05; // soft mottling, no facet sparkle
     colors[i * 3] = c.r * shade; colors[i * 3 + 1] = c.g * shade; colors[i * 3 + 2] = c.b * shade;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-    vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0.0 }));
+    vertexColors: true, roughness: 0.95, metalness: 0.0 }));
   ground.receiveShadow = true;
   scene.add(ground);
 }
@@ -171,13 +171,13 @@ function scatter(count, accept) {
     Math.hypot(x - CASTLE.x, z - CASTLE.z) > 240 && Math.hypot(x, z - 720) > 90);
   const trunk = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.5, 0.8, 5, 5),
-    new THREE.MeshStandardMaterial({ color: 0x5d3d24, roughness: 1, flatShading: true }), spots.length);
+    new THREE.MeshStandardMaterial({ color: 0x5d3d24, roughness: 1 }), spots.length);
   const crown = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(4.4, 15, 7),
-    new THREE.MeshStandardMaterial({ color: 0x1e5a2c, roughness: 0.9, flatShading: true }), spots.length);
+    new THREE.ConeGeometry(4.4, 15, 11),
+    new THREE.MeshStandardMaterial({ color: 0x1e5a2c, roughness: 0.9 }), spots.length);
   const crown2 = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(3.0, 10, 7),
-    new THREE.MeshStandardMaterial({ color: 0x2a7a3a, roughness: 0.9, flatShading: true }), spots.length);
+    new THREE.ConeGeometry(3.0, 10, 11),
+    new THREE.MeshStandardMaterial({ color: 0x2a7a3a, roughness: 0.9 }), spots.length);
   spots.forEach(([x, h, z], i) => {
     const s = 0.75 + rand() * 1.15, rot = rand() * Math.PI * 2;
     dummy.position.set(x, h + 2.2 * s, z); dummy.rotation.set(0, rot, 0);
@@ -186,13 +186,20 @@ function scatter(count, accept) {
     dummy.position.y = h + (5 + 12.5) * s; dummy.updateMatrix(); crown2.setMatrixAt(i, dummy.matrix);
   });
   crown.castShadow = false; // instanced shadows are the costly kind
+  { const c = new THREE.Color();
+    spots.forEach((_, i) => {
+      c.setHSL(0.36 + rand() * 0.05, 0.5 + rand() * 0.25, 0.2 + rand() * 0.13);
+      crown.setColorAt(i, c);
+      c.offsetHSL(0.01, 0, 0.05); crown2.setColorAt(i, c);
+    });
+    crown.instanceColor.needsUpdate = true; crown2.instanceColor.needsUpdate = true; }
   scene.add(trunk, crown, crown2);
 }
 { // boulders on the slopes
   const spots = scatter(240, (x, z, h) => h > 14 && Math.abs(x - riverX(z)) > 26);
   const rocks = new THREE.InstancedMesh(
-    new THREE.DodecahedronGeometry(3.2, 0),
-    new THREE.MeshStandardMaterial({ color: 0x8a7d88, roughness: 1, flatShading: true }), spots.length);
+    new THREE.DodecahedronGeometry(3.2, 1),
+    new THREE.MeshStandardMaterial({ color: 0x8a7d88, roughness: 1 }), spots.length);
   spots.forEach(([x, h, z], i) => {
     dummy.position.set(x, h + 0.6, z);
     dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3);
@@ -242,13 +249,13 @@ const chimneySmoke = [];
   }
   const n = houseData.length;
   const wallsIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), n);
+    new THREE.MeshStandardMaterial({ roughness: 0.9 }), n);
   const roofsIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.78, 6.5, 4),
-    new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), n);
+    new THREE.MeshStandardMaterial({ roughness: 0.85 }), n);
   const doorsIM = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 3.6, 0.3),
     new THREE.MeshStandardMaterial({ color: 0x5d3d24, roughness: 1 }), n);
   const chimIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 4.4, 1.6),
-    new THREE.MeshStandardMaterial({ color: 0x9a8a90, roughness: 1, flatShading: true }), n);
+    new THREE.MeshStandardMaterial({ color: 0x9a8a90, roughness: 1 }), n);
   const winMats = [];
   const col = new THREE.Color();
   houseData.forEach((hs, i) => {
@@ -288,7 +295,7 @@ const chimneySmoke = [];
   // a stone bridge over the river
   const bz = -60, bx = riverX(bz);
   const bridge = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0xa79aa4, roughness: 0.95, flatShading: true });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xa79aa4, roughness: 0.95 });
   const deck = new THREE.Mesh(new THREE.BoxGeometry(86, 2.4, 9), stone);
   deck.position.y = 9; deck.castShadow = true; bridge.add(deck);
   for (const px of [-30, 0, 30]) {
@@ -321,11 +328,11 @@ function bannerTexture() {
 }
 {
   const castle = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0xb8aab4, roughness: 0.92, flatShading: true });
-  const stoneDark = new THREE.MeshStandardMaterial({ color: 0x8d7f92, roughness: 0.95, flatShading: true });
-  const roofBlue = new THREE.MeshStandardMaterial({ color: 0x274b9f, roughness: 0.6, flatShading: true,
+  const stone = new THREE.MeshStandardMaterial({ color: 0xb8aab4, roughness: 0.92 });
+  const stoneDark = new THREE.MeshStandardMaterial({ color: 0x8d7f92, roughness: 0.95 });
+  const roofBlue = new THREE.MeshStandardMaterial({ color: 0x274b9f, roughness: 0.6,
     emissive: 0x0d1c4a, emissiveIntensity: 0.5 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xf2b83d, roughness: 0.32, metalness: 0.75, flatShading: true });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf2b83d, roughness: 0.32, metalness: 0.75 });
   const winMat = new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb84d, emissiveIntensity: 2.6 });
   const box = (w, h, d, x, y, z, mat) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat || stone);
@@ -352,7 +359,7 @@ function bannerTexture() {
   spire.position.set(0, 160, -18); castle.add(spire);
   const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(4.6, 1),
     new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: 0x37b6ff, emissiveIntensity: 1.6,
-      roughness: 0.2, metalness: 0.1, flatShading: true }));
+      roughness: 0.2, metalness: 0.1 }));
   orb.position.set(0, 178, -18); castle.add(orb); castle.userData.orb = orb;
   // corner towers with blue conical roofs
   for (const [tx, tz, th] of [[-105, 96, 74], [105, 96, 74], [-105, -96, 88], [105, -96, 88],
@@ -408,14 +415,14 @@ function bannerTexture() {
   // landing courtyard: stone disc, red carpet, torches, glowing target ring
   const court = new THREE.Group();
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(46, 50, 4, 28),
-    new THREE.MeshStandardMaterial({ color: 0x9c8fa0, roughness: 0.9, flatShading: true }));
+    new THREE.MeshStandardMaterial({ color: 0x9c8fa0, roughness: 0.9 }));
   disc.position.y = -2; disc.receiveShadow = true; court.add(disc);
   const carpet = new THREE.Mesh(new THREE.BoxGeometry(17, 0.5, 96),
     new THREE.MeshStandardMaterial({ color: 0x9c1626, roughness: 0.95 }));
   carpet.position.set(0, 0.28, 16); carpet.receiveShadow = true; court.add(carpet);
   const trim = new THREE.Mesh(new THREE.TorusGeometry(30, 0.85, 6, 44),
     new THREE.MeshStandardMaterial({ color: 0xffd76a, emissive: 0xffa63d, emissiveIntensity: 1.1,
-      roughness: 0.35, metalness: 0.6, flatShading: true }));
+      roughness: 0.35, metalness: 0.6 }));
   trim.rotation.x = Math.PI / 2; trim.position.y = 0.5; court.add(trim);
   court.userData.trim = trim;
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x4a3220, roughness: 1 });
@@ -425,11 +432,11 @@ function bannerTexture() {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 9, 6), poleMat);
     pole.position.set(tx, 4.5, tz); pole.castShadow = true; court.add(pole);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.9, 1.4, 8),
-      new THREE.MeshStandardMaterial({ color: 0x6e5a3a, roughness: 0.6, metalness: 0.6, flatShading: true }));
+      new THREE.MeshStandardMaterial({ color: 0x6e5a3a, roughness: 0.6, metalness: 0.6 }));
     bowl.position.set(tx, 9.4, tz); court.add(bowl);
     const flame = new THREE.Mesh(new THREE.ConeGeometry(1.45, 4.6, 7),
       new THREE.MeshStandardMaterial({ color: 0xffb84d, emissive: 0xff7a1e, emissiveIntensity: 3.2,
-        transparent: true, opacity: 0.92, flatShading: true }));
+        transparent: true, opacity: 0.92 }));
     flame.position.set(tx, 12.2, tz); court.add(flame);
     torchFlames.push({ flame, phase: rand() * 9 });
   }
@@ -444,18 +451,18 @@ function bannerTexture() {
 const MAT = {
   gold: new THREE.MeshStandardMaterial({ color: 0xdd982e, roughness: 0.38, metalness: 0.55 }),
   goldBright: new THREE.MeshStandardMaterial({ color: 0xf2bc4a, roughness: 0.3, metalness: 0.62 }),
-  belly: new THREE.MeshStandardMaterial({ color: 0xf6e3b8, roughness: 0.55, metalness: 0.25, flatShading: true }),
-  membrane: new THREE.MeshStandardMaterial({ color: 0xb84e14, roughness: 0.8, metalness: 0.05,
+  belly: new THREE.MeshStandardMaterial({ color: 0xf6e3b8, roughness: 0.55, metalness: 0.25 }),
+  membrane: new THREE.MeshStandardMaterial({ color: 0x9c3d10, roughness: 0.8, metalness: 0.05,
     side: THREE.DoubleSide, transparent: true, opacity: 0.97,
     emissive: 0x6e2806, emissiveIntensity: 0.4 }),
-  horn: new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: 0.5, flatShading: true }),
-  armor: new THREE.MeshStandardMaterial({ color: 0xd9a83e, roughness: 0.3, metalness: 0.78, flatShading: true }),
-  armorBlue: new THREE.MeshStandardMaterial({ color: 0x274b9f, roughness: 0.42, metalness: 0.5, flatShading: true }),
-  cape: new THREE.MeshStandardMaterial({ color: 0xb01e2e, roughness: 0.92, side: THREE.DoubleSide, flatShading: true }),
-  skin: new THREE.MeshStandardMaterial({ color: 0xe8b48c, roughness: 0.75, flatShading: true }),
-  hair: new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.95, flatShading: true }),
-  leather: new THREE.MeshStandardMaterial({ color: 0x5d3d24, roughness: 0.95, flatShading: true }),
-  steel: new THREE.MeshStandardMaterial({ color: 0xc9d4e2, roughness: 0.28, metalness: 0.85, flatShading: true }),
+  horn: new THREE.MeshStandardMaterial({ color: 0xf3ead2, roughness: 0.5 }),
+  armor: new THREE.MeshStandardMaterial({ color: 0xd9a83e, roughness: 0.3, metalness: 0.78 }),
+  armorBlue: new THREE.MeshStandardMaterial({ color: 0x2e4a7a, roughness: 0.5, metalness: 0.35 }),
+  cape: new THREE.MeshStandardMaterial({ color: 0x8e1a28, roughness: 0.92, side: THREE.DoubleSide }),
+  skin: new THREE.MeshStandardMaterial({ color: 0xe8b48c, roughness: 0.75 }),
+  hair: new THREE.MeshStandardMaterial({ color: 0x33200f, roughness: 0.95 }),
+  leather: new THREE.MeshStandardMaterial({ color: 0x5d3d24, roughness: 0.95 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xc9d4e2, roughness: 0.28, metalness: 0.85 }),
 };
 function part(geo, mat, x, y, z, parent) {
   const m = new THREE.Mesh(geo, mat);
@@ -466,9 +473,9 @@ function part(geo, mat, x, y, z, parent) {
 const dragon = new THREE.Group();
 const dragonBody = new THREE.Group(); dragon.add(dragonBody);
 {
-  const body = part(new THREE.SphereGeometry(3.1, 14, 11), MAT.gold, 0, 0, 0.6, dragonBody);
+  const body = part(new THREE.SphereGeometry(3.1, 24, 18), MAT.gold, 0, 0, 0.6, dragonBody);
   body.scale.set(0.92, 0.88, 2.15);
-  const chest = part(new THREE.SphereGeometry(2.9, 14, 11), MAT.goldBright, 0, 0.25, -3.4, dragonBody);
+  const chest = part(new THREE.SphereGeometry(2.9, 24, 18), MAT.goldBright, 0, 0.25, -3.4, dragonBody);
   chest.scale.set(0.95, 0.95, 1.25);
   const belly = part(new THREE.SphereGeometry(2.7, 12, 10), MAT.belly, 0, -1.15, -0.6, dragonBody);
   belly.scale.set(0.78, 0.72, 2.0);
@@ -520,13 +527,14 @@ const dragonBody = new THREE.Group(); dragon.add(dragonBody);
 const dragonHead = new THREE.Group();
 dragonHead.position.set(0, 3.7, -13.2); dragonBody.add(dragonHead);
 {
-  const skull = part(new THREE.SphereGeometry(1.65, 13, 11), MAT.gold, 0, 0.25, 0, dragonHead);
+  const skull = part(new THREE.SphereGeometry(1.65, 22, 16), MAT.gold, 0, 0.25, 0, dragonHead);
   skull.scale.set(0.92, 0.9, 1.3);
-  const snout = part(new THREE.BoxGeometry(1.9, 1.35, 3.4), MAT.goldBright, 0, -0.12, -2.5, dragonHead);
-  snout.scale.set(1, 1, 1);
-  const nose = part(new THREE.SphereGeometry(0.95, 10, 8), MAT.gold, 0, 0.22, -4.0, dragonHead);
+  const snout = part(new THREE.SphereGeometry(1.25, 18, 13), MAT.goldBright, 0, -0.12, -2.5, dragonHead);
+  snout.scale.set(0.78, 0.58, 1.55);
+    const nose = part(new THREE.SphereGeometry(0.95, 10, 8), MAT.gold, 0, 0.22, -4.0, dragonHead);
   nose.scale.set(1.05, 0.75, 1.1);
-  const jaw = part(new THREE.BoxGeometry(1.6, 0.55, 3.1), MAT.belly, 0, -1.02, -2.3, dragonHead);
+  const jaw = part(new THREE.SphereGeometry(1.05, 16, 11), MAT.belly, 0, -1.02, -2.3, dragonHead);
+  jaw.scale.set(0.72, 0.3, 1.55);
   dragonHead.userData.jaw = jaw;
   for (const s of [-1, 1]) {
     const horn = part(new THREE.ConeGeometry(0.4, 3.6, 6), MAT.horn, s * 1.05, 1.35, 1.3, dragonHead);
@@ -591,14 +599,14 @@ const wingL = buildWing(-1), wingR = buildWing(1);
 
 /* Arthur: gold/blue armour, red cape, sheathed sword, seated with the reins */
 const arthur = new THREE.Group();
-arthur.position.set(0, 3.1, -0.4); arthur.scale.setScalar(1.13); dragonBody.add(arthur);
+arthur.position.set(0, 3.1, -0.4); arthur.scale.setScalar(1.24); dragonBody.add(arthur);
 let capeMesh, capeBase;
 {
   const saddle = part(new THREE.BoxGeometry(3.4, 0.7, 4.4), MAT.leather, 0, -0.5, 0.3, arthur);
   saddle.rotation.x = 0.06;
-  const hips = part(new THREE.SphereGeometry(1.25, 11, 9), MAT.armor, 0, 0.55, 0.55, arthur);
+  const hips = part(new THREE.SphereGeometry(1.25, 16, 12), MAT.armorBlue, 0, 0.55, 0.55, arthur);
   hips.scale.set(1.05, 0.8, 1.0);
-  const torso = part(new THREE.SphereGeometry(1.5, 13, 11), MAT.armor, 0, 2.05, 0.25, arthur);
+  const torso = part(new THREE.SphereGeometry(1.5, 20, 15), MAT.armorBlue, 0, 2.05, 0.25, arthur);
   torso.scale.set(1.14, 1.34, 0.9); torso.rotation.x = -0.14;
   const chestPlate = part(new THREE.SphereGeometry(1.32, 13, 11), MAT.goldBright, 0, 2.35, -0.28, arthur);
   chestPlate.scale.set(0.96, 1.12, 0.62); chestPlate.rotation.x = -0.14;
@@ -610,7 +618,7 @@ let capeMesh, capeBase;
   const belt = part(new THREE.TorusGeometry(1.32, 0.24, 6, 16), MAT.leather, 0, 1.02, 0.42, arthur);
   belt.rotation.x = Math.PI / 2 - 0.1; belt.scale.set(1, 0.85, 1);
   for (const s of [-1, 1]) {
-    const pauldron = part(new THREE.SphereGeometry(1.08, 11, 9), MAT.armor, s * 1.86, 3.22, 0.18, arthur);
+    const pauldron = part(new THREE.SphereGeometry(0.94, 16, 12), MAT.armorBlue, s * 1.86, 3.22, 0.18, arthur);
     pauldron.scale.set(1, 0.82, 1);
     const upperArm = part(new THREE.CylinderGeometry(0.44, 0.38, 2.3, 8), MAT.armor, s * 2.0, 2.15, -0.35, arthur);
     upperArm.rotation.z = s * 0.42; upperArm.rotation.x = -0.55;
@@ -695,22 +703,229 @@ let capeMesh, capeBase;
    red live dot blinking, never in his hand */
 const crystal = new THREE.Group();
 {
-  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.78, 1),
-    new THREE.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x4db8ff, emissiveIntensity: 0.85,
-      roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82, flatShading: true }));
-  const honeycomb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.84, 1),
+  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1),
+    new THREE.MeshStandardMaterial({ color: 0x7fd4ff, emissive: 0x2fa8ff, emissiveIntensity: 1.25,
+      roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88, flatShading: true }));
+  const honeycomb = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1),
     new THREE.MeshBasicMaterial({ color: 0xdff6ff, wireframe: true, transparent: true, opacity: 0.75 }));
-  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0),
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0),
     new THREE.MeshStandardMaterial({ color: 0xeaf9ff, emissive: 0x9fe0ff, emissiveIntensity: 2.6, flatShading: true }));
   const liveDot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 9, 8),
     new THREE.MeshStandardMaterial({ color: 0xff2e4d, emissive: 0xff2e4d, emissiveIntensity: 3 }));
-  liveDot.position.set(0.55, 0.62, -0.42);
+  liveDot.position.set(0.78, 0.88, -0.6); liveDot.scale.setScalar(1.35);
   const glow = new THREE.PointLight(0x66ccff, 1.15, 26, 1.8);
   crystal.add(shell, honeycomb, core, liveDot, glow);
   crystal.userData = { shell, honeycomb, core, liveDot };
   crystal.position.set(3.1, 7.6, -1.6);
   dragon.add(crystal);
 }
+
+/* ============================== character select ==============================
+   Four riders, four mounts, one live stream:
+   Arthur on the golden dragon, Merlin on a pegasus, Lenora on a dragon of
+   black mist, Morgana on a translucent lilac dragon of pure magic. */
+const CHARACTERS = [
+  { id: 'arthur', name: 'Arthur', mount: 'Dragão Dourado',
+    gold: 0xdd982e, goldBright: 0xf2bc4a, belly: 0xf6e3b8, membrane: 0x9c3d10,
+    opacity: 1, emissive: 0x6e2806, emissiveI: 0.4, trail: 0xffb84d },
+  { id: 'merlin', name: 'Merlin', mount: 'Pegasus',
+    gold: 0xf3ead8, goldBright: 0xffffff, belly: 0xe8dcc4, membrane: 0xf6efdd,
+    opacity: 1, emissive: 0x8a7a5a, emissiveI: 0.12, trail: 0xfff2cc },
+  { id: 'lenora', name: 'Lenora', mount: 'Dragão de Névoa',
+    gold: 0x1a1420, goldBright: 0x2c2136, belly: 0x120e18, membrane: 0x0d0a12,
+    opacity: 0.62, emissive: 0x1c1030, emissiveI: 0.5, trail: 0x241a30 },
+  { id: 'morgana', name: 'Morgana', mount: 'Dragão de Magia',
+    gold: 0x9a68d8, goldBright: 0xbd94f2, belly: 0xd8b8ff, membrane: 0x7e44c2,
+    opacity: 0.74, emissive: 0x7a3fd0, emissiveI: 0.85, trail: 0xc99aff },
+];
+let currentChar = 0;
+// parts only a dragon has (horns, spikes, teeth, claws): hidden on the pegasus
+const dragonOnly = [];
+dragonBody.traverse(o => { if (o.isMesh && o.material === MAT.horn) dragonOnly.push(o); });
+// pegasus dressing: mane, feather rows on the wings, horse ears
+const pegasusExtras = new THREE.Group(); pegasusExtras.visible = false; dragonBody.add(pegasusExtras);
+{
+  const maneMat = new THREE.MeshStandardMaterial({ color: 0xd8c9a8, roughness: 0.9 });
+  for (let i = 0; i < 7; i++) {
+    const tuft = part(new THREE.ConeGeometry(0.55, 2.6, 7), maneMat,
+      0, 4.9 - i * 0.55, -12.6 + i * 1.15, pegasusExtras);
+    tuft.rotation.x = 0.85; tuft.scale.set(0.55, 1, 1);
+  }
+  for (const s of [-1, 1]) {
+    const ear = part(new THREE.ConeGeometry(0.34, 1.5, 7), MAT.gold, s * 0.85, 2.1, -12.4, pegasusExtras);
+    ear.rotation.z = -s * 0.25;
+  }
+}
+const featherGroups = [];
+for (const [wing, side] of [[wingL, -1], [wingR, 1]]) {
+  const feathers = new THREE.Group(); feathers.visible = false; wing.add(feathers);
+  const featherMat = new THREE.MeshStandardMaterial({ color: 0xfaf3e2, roughness: 0.85,
+    side: THREE.DoubleSide });
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 7; i++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.85 - row * 0.14, 5.2 - row * 0.9, 7), featherMat);
+    f.position.set(side * (2.6 + i * 1.95), 0.22 + row * 0.16, 1.4 + row * 1.15 - i * 0.32);
+    f.rotation.set(Math.PI / 2 - 0.32, 0, side * 0.5);
+    f.scale.set(1, 1, 0.24); f.castShadow = true; feathers.add(f);
+  }
+  featherGroups.push(feathers);
+}
+function buildRider(cfg) {
+  const g = new THREE.Group();
+  g.position.set(0, 3.1, -0.4); g.scale.setScalar(1.24); g.visible = false;
+  dragonBody.add(g);
+  const cloth = new THREE.MeshStandardMaterial({ color: cfg.cloth, roughness: 0.85 });
+  const cloth2 = new THREE.MeshStandardMaterial({ color: cfg.cloth2, roughness: 0.8 });
+  const skin = new THREE.MeshStandardMaterial({ color: cfg.skin, roughness: 0.72 });
+  const hairM = new THREE.MeshStandardMaterial({ color: cfg.hair, roughness: 0.92 });
+  const hips = part(new THREE.SphereGeometry(1.22, 16, 12), cloth2, 0, 0.55, 0.55, g);
+  hips.scale.set(1.02, 0.8, 1);
+  const torso = part(new THREE.SphereGeometry(1.46, 20, 15), cloth, 0, 2.05, 0.25, g);
+  torso.scale.set(cfg.slim ? 0.94 : 1.1, 1.34, 0.88); torso.rotation.x = -0.14;
+  const belt = part(new THREE.TorusGeometry(1.28, 0.22, 6, 16), MAT.leather, 0, 1.02, 0.42, g);
+  belt.rotation.x = Math.PI / 2 - 0.1; belt.scale.set(1, 0.85, 1);
+  for (const s of [-1, 1]) {
+    const shoulder = part(new THREE.SphereGeometry(0.88, 14, 11), cloth2, s * 1.78, 3.2, 0.18, g);
+    shoulder.scale.set(1, 0.82, 1);
+    const arm = part(new THREE.CylinderGeometry(0.4, 0.34, 2.3, 9), cloth, s * 1.95, 2.15, -0.35, g);
+    arm.rotation.z = s * 0.42; arm.rotation.x = -0.55;
+    const fore = part(new THREE.CylinderGeometry(0.33, 0.28, 2.2, 9), cloth, s * 1.52, 1.35, -1.85, g);
+    fore.rotation.x = -1.15; fore.rotation.z = s * 0.18;
+    const hand = part(new THREE.SphereGeometry(0.4, 10, 8), skin, s * 1.3, 1.28, -2.95, g);
+    hand.scale.set(0.9, 0.75, 1.25);
+    const thigh = part(new THREE.CylinderGeometry(0.54, 0.45, 2.9, 9), cloth2, s * 1.92, 0.15, -0.75, g);
+    thigh.rotation.z = s * 0.78; thigh.rotation.x = -0.7;
+    const shin = part(new THREE.CylinderGeometry(0.4, 0.32, 2.7, 9), cloth2, s * 2.82, -1.15, -0.15, g);
+    shin.rotation.x = 0.5; shin.rotation.z = s * 0.22;
+    const boot = part(new THREE.BoxGeometry(0.6, 0.48, 1.5), MAT.leather, s * 2.98, -2.35, -0.85, g);
+    boot.rotation.x = 0.25;
+    const pts = [new THREE.Vector3(s * 1.3, 1.3, -2.95),
+                 new THREE.Vector3(s * 1.7, 0.4, -6.4),
+                 new THREE.Vector3(s * 1.35, 1.5, -10.6)];
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x3a2415 })));
+  }
+  const head = new THREE.Group(); head.position.set(0, 4.35, -0.05); g.add(head);
+  g.userData.head = head;
+  const skull = part(new THREE.SphereGeometry(0.96, 18, 14), skin, 0, 0.25, 0, head);
+  skull.scale.set(0.9, 1.06, 0.96);
+  const hairTop = part(new THREE.SphereGeometry(1.04, 18, 14), hairM, 0, 0.55, 0.36, head);
+  hairTop.scale.set(0.97, 1.0, 1.0);
+  const face = part(new THREE.SphereGeometry(0.92, 18, 14), skin, 0, 0.1, -0.36, head);
+  face.scale.set(0.84, 1.0, 0.88);
+  for (const s of [-1, 1]) {
+    const eye = part(new THREE.SphereGeometry(0.13, 8, 7),
+      new THREE.MeshStandardMaterial({ color: cfg.eyes, roughness: 0.35,
+        emissive: cfg.eyes, emissiveIntensity: cfg.eyeGlow || 0 }), s * 0.35, 0.34, -1.04, head);
+    eye.castShadow = false;
+    if (cfg.longHair) {
+      const lock = part(new THREE.BoxGeometry(0.44, 3.1, 0.8), hairM, s * 0.9, -1.15, 0.3, head);
+      lock.rotation.z = s * 0.08;
+      if (cfg.hairTips) {
+        const tip = part(new THREE.BoxGeometry(0.46, 0.85, 0.82),
+          new THREE.MeshStandardMaterial({ color: cfg.hairTips, roughness: 0.9 }),
+          s * 0.98, -2.55, 0.3, head);
+        tip.rotation.z = s * 0.08;
+      }
+    }
+  }
+  const nose = part(new THREE.ConeGeometry(0.19, 0.52, 7), skin, 0, 0.02, -1.15, head);
+  nose.rotation.x = -Math.PI / 2.3;
+  if (cfg.beard) { // Merlin: long white beard, grave elder
+    const beard = part(new THREE.ConeGeometry(0.78, 3.4, 12), hairM, 0, -1.55, -0.55, head);
+    beard.rotation.x = Math.PI + 0.18; beard.scale.set(1, 1, 0.72);
+    const hat = part(new THREE.ConeGeometry(1.05, 2.9, 14), cloth, 0, 2.15, 0.15, head);
+    hat.rotation.x = 0.16;
+    const brim = part(new THREE.CylinderGeometry(1.42, 1.5, 0.18, 18), cloth, 0, 0.92, 0.1, head);
+    brim.rotation.x = 0.1;
+    const staff = part(new THREE.CylinderGeometry(0.13, 0.16, 7.6, 8), MAT.leather, 2.5, 1.6, -1.4, g);
+    staff.rotation.x = 0.22;
+    const orb = part(new THREE.OctahedronGeometry(0.52, 0),
+      new THREE.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x4db8ff, emissiveIntensity: 1.6 }),
+      2.5, 5.45, -2.2, g);
+    orb.castShadow = false;
+  }
+  if (cfg.hood) { // Lenora: hood up in mission, purple pendant at the chest
+    const hood = part(new THREE.SphereGeometry(1.16, 16, 12), cloth2, 0, 0.72, 0.58, head);
+    hood.scale.set(1.0, 1.08, 0.94);
+    const pendant = part(new THREE.OctahedronGeometry(0.34, 0),
+      new THREE.MeshStandardMaterial({ color: 0xa55eff, emissive: 0x7a2fe0, emissiveIntensity: 1.1 }),
+      0, 2.72, -1.18, g);
+    pendant.scale.set(0.8, 1.25, 0.55); pendant.castShadow = false;
+    const lips = part(new THREE.TorusGeometry(0.26, 0.09, 5, 10, Math.PI * 0.8),
+      new THREE.MeshStandardMaterial({ color: 0x8e1630, roughness: 0.55 }), 0, -0.32, -1.1, head);
+    lips.rotation.z = Math.PI + 0.2; lips.castShadow = false;
+    const dagger = part(new THREE.BoxGeometry(0.3, 0.42, 3.1), MAT.leather, -1.72, 0.4, 0.9, g);
+    dagger.rotation.x = 0.3;
+    const hilt = part(new THREE.CylinderGeometry(0.16, 0.16, 0.95, 8),
+      new THREE.MeshStandardMaterial({ color: 0xb78ae0, roughness: 0.5 }), -1.9, 1.05, -0.55, g);
+    hilt.rotation.x = 1.15;
+  }
+  if (cfg.crown) { // Morgana: crystal crown, asymmetric smirk
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6 - 0.5) * 2.1;
+      const shard = part(new THREE.ConeGeometry(0.2, 1.15 - Math.abs(i - 3) * 0.14, 5),
+        new THREE.MeshStandardMaterial({ color: 0xd8b8ff, emissive: 0x9a5fd0, emissiveIntensity: 0.9 }),
+        Math.sin(a) * 0.92, 1.42, -Math.cos(a) * 0.55 + 0.28, head);
+      shard.rotation.z = -Math.sin(a) * 0.35; shard.castShadow = false;
+    }
+    const smirk = part(new THREE.TorusGeometry(0.3, 0.075, 5, 10, Math.PI * 0.65),
+      new THREE.MeshStandardMaterial({ color: 0x7a2440, roughness: 0.55 }), 0.1, -0.34, -1.1, head);
+    smirk.rotation.z = Math.PI + 0.55; smirk.castShadow = false;
+    const orb = part(new THREE.SphereGeometry(0.62, 18, 14),
+      new THREE.MeshStandardMaterial({ color: 0xc99aff, emissive: 0x8a3fe0, emissiveIntensity: 1.5,
+        transparent: true, opacity: 0.82 }), -2.7, 3.4, -1.6, g);
+    orb.castShadow = false; g.userData.chaosOrb = orb;
+  }
+  // cape / robe cloth streaming behind
+  const capeGeo = new THREE.PlaneGeometry(4.4, 7.8, 8, 10);
+  const cape = new THREE.Mesh(capeGeo,
+    new THREE.MeshStandardMaterial({ color: cfg.cape, roughness: 0.92, side: THREE.DoubleSide }));
+  cape.position.set(0, 2.0, 1.7); cape.rotation.x = 0.92; cape.castShadow = true;
+  g.add(cape); g.userData.cape = cape;
+  g.userData.capeBase = capeGeo.attributes.position.array.slice();
+  return g;
+}
+const riders = {
+  arthur,
+  merlin: buildRider({ cloth: 0x35486b, cloth2: 0x2a3a58, cape: 0x2a3a58,
+    skin: 0xe0aa7e, hair: 0xf0ead8, eyes: 0x3a7bd8, beard: true }),
+  lenora: buildRider({ cloth: 0x6e1226, cloth2: 0x14101c, cape: 0x0d0a12, slim: true,
+    skin: 0xf2d4c2, hair: 0x14101c, hairTips: 0x8e2432, eyes: 0x8e1630, eyeGlow: 0.35,
+    longHair: true, hood: true }),
+  morgana: buildRider({ cloth: 0x4c3468, cloth2: 0x35234c, cape: 0x3d2858, slim: true,
+    skin: 0xf0d8c8, hair: 0x1c1226, eyes: 0x8a3fe0, eyeGlow: 0.5, longHair: true, crown: true }),
+};
+function selectCharacter(index) {
+  currentChar = ((index % CHARACTERS.length) + CHARACTERS.length) % CHARACTERS.length;
+  const c = CHARACTERS[currentChar];
+  MAT.gold.color.setHex(c.gold); MAT.goldBright.color.setHex(c.goldBright);
+  MAT.belly.color.setHex(c.belly); MAT.membrane.color.setHex(c.membrane);
+  MAT.membrane.emissive.setHex(c.emissive); MAT.membrane.emissiveIntensity = c.emissiveI;
+  MAT.horn.color.setHex(c.id === 'merlin' ? 0xd8c9a8 : c.id === 'lenora' ? 0x3a2c4a
+    : c.id === 'morgana' ? 0xe6d4ff : 0xf3ead2);
+  for (const m of [MAT.gold, MAT.goldBright, MAT.belly]) {
+    m.transparent = c.opacity < 1; m.opacity = c.opacity;
+    m.metalness = c.id === 'arthur' ? 0.55 : c.id === 'merlin' ? 0.04 : 0.18;
+    m.roughness = c.id === 'arthur' ? 0.38 : 0.62;
+    m.emissive.setHex(c.id === 'morgana' ? 0x5a2a9e : c.id === 'lenora' ? 0x140c22 : 0x000000);
+    m.emissiveIntensity = c.id === 'arthur' || c.id === 'merlin' ? 0 : 0.55;
+    m.needsUpdate = true;
+  }
+  MAT.membrane.opacity = Math.min(0.97, c.opacity + 0.08);
+  const pegasus = c.id === 'merlin';
+  dragonOnly.forEach(o => { o.visible = !pegasus; });
+  pegasusExtras.visible = pegasus;
+  featherGroups.forEach(f => { f.visible = pegasus; });
+  for (const [id, rider] of Object.entries(riders)) rider.visible = id === c.id;
+  document.querySelectorAll('.charCard').forEach((card, i) =>
+    card.classList.toggle('sel', i === currentChar));
+  const sub = document.getElementById('charLine');
+  if (sub) sub.textContent = c.name + ' · ' + c.mount;
+  const live = document.getElementById('liveSub');
+  if (live) live.textContent = c.name + ' voando sobre o vale · Cristal de Gravação';
+  return c;
+}
+
 scene.add(dragon);
 
 /* Procedural scale texture for the dragon: overlapping arcs painted on a canvas,
@@ -733,7 +948,7 @@ scene.add(dragon);
   MAT.gold.bumpMap = scaleTex; MAT.gold.bumpScale = 0.035;
   MAT.goldBright.bumpMap = scaleTex; MAT.goldBright.bumpScale = 0.025;
   MAT.membrane.emissiveIntensity = 0.4;
-  canvas.style.filter = 'saturate(1.14) contrast(1.05)'; // cheap colour grade pass
+  canvas.style.filter = 'saturate(1.07) contrast(1.04)'; // cheap colour grade pass
 }
 
 /* ============================== Crystal rings ============================== */
@@ -748,14 +963,14 @@ const rings = [];
     const group = new THREE.Group(); group.position.set(x, y, z);
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(14, 0.85, 6, 40),
       new THREE.MeshStandardMaterial({ color: 0x54d8f2, emissive: 0x1499c9, emissiveIntensity: 0.85,
-        roughness: 0.25, metalness: 0.35, flatShading: true }));
+        roughness: 0.25, metalness: 0.35 }));
     const inner = new THREE.Mesh(new THREE.TorusGeometry(12.6, 0.34, 5, 40),
       new THREE.MeshStandardMaterial({ color: 0xffd76a, emissive: 0xffa63d, emissiveIntensity: 1.3,
-        roughness: 0.3, metalness: 0.6, flatShading: true }));
+        roughness: 0.3, metalness: 0.6 }));
     group.add(hoop, inner);
     const gems = new THREE.InstancedMesh(gemGeo,
       new THREE.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x4db8ff, emissiveIntensity: 1.8,
-        roughness: 0.15, flatShading: true }), 12);
+        roughness: 0.15 }), 12);
     for (let gi = 0; gi < 12; gi++) {
       const a = (gi / 12) * Math.PI * 2;
       dummy.position.set(Math.cos(a) * 14, Math.sin(a) * 14, 0);
@@ -843,7 +1058,7 @@ function addGlow(parent, x, y, z, scale, color, opacity) {
   spr.position.set(x, y, z); spr.scale.setScalar(scale);
   parent.add(spr); return spr;
 }
-addGlow(crystal, 0, 0, 0, 5.2, 0x66ccff, 0.55);
+addGlow(crystal, 0, 0, 0, 7.4, 0x66ccff, 0.6);
 rings.forEach(r => addGlow(r.group, 0, 0, 0, 27, 0x3fc8f2, 0.11));
 for (const t of torchFlames) if (t.flame) addGlow(t.flame, 0, 0.6, 0, 9, 0xff9a3d, 0.5);
 
@@ -859,7 +1074,7 @@ const visor = new THREE.Group();
       side: THREE.DoubleSide, depthWrite: false }));
   const frame = new THREE.Mesh(new THREE.TorusGeometry(2.08, 0.1, 6, 40),
     new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: 0x37b6ff, emissiveIntensity: 1.4,
-      roughness: 0.3, metalness: 0.4, flatShading: true }));
+      roughness: 0.3, metalness: 0.4 }));
   frame.scale.set(1, 0.72, 1);
   visor.add(panel, frame);
   visor.position.set(5.1, 6.7, -10.5);
@@ -995,21 +1210,66 @@ window.addEventListener('touchstart', e => { Game.onTap(); }, { passive: true })
 
 /* ============================== live chat & HUD ============================== */
 const CHAT_LINES = [
-  ['Morgana', 'morgana', 'que voo... quase elegante. quase.'],
+  ['Morgana', 'morgana', 'que voo... quase elegante. quase. 🖤'],
   ['Lenora', 'lenora', 'se cair, eu finjo que não conheço.'],
   ['Merlin', 'merlin', 'o vento do vale favorece os ousados, Arthur.'],
-  ['Carmila', 'carmila', 'cuidado com as torres, por favor.'],
+  ['Carmila', 'carmila', 'cuidado com as torres, por favor. 🙏'],
   ['Morgana', 'morgana', 'o dragão tem mais postura que você.'],
-  ['viewer', 'viewer', 'ESSE ANEL FOI LINDOOO'],
+  ['viewer', 'viewer', 'ESSE ANEL FOI LINDOOO 😍🔥'],
   ['Lenora', 'lenora', 'admito: a capa esvoaçando ajuda.'],
   ['Merlin', 'merlin', 'o Cristal registra. a lenda também.'],
-  ['Carmila', 'carmila', 'Camelot já acendeu as tochas pra você.'],
+  ['Carmila', 'carmila', 'Camelot já acendeu as tochas pra você. 🕯️'],
   ['Morgana', 'morgana', 'não olha pra câmera, olha pra frente.'],
-  ['viewer', 'viewer', 'pousa no tapete vermelho, rei!'],
+  ['viewer', 'viewer', 'pousa no tapete vermelho, rei! 👑'],
   ['Lenora', 'lenora', 'voa direito que eu torço em silêncio.'],
   ['Merlin', 'merlin', 'vigor é recurso, não decoração.'],
-  ['Carmila', 'carmila', 'o pôr do sol combinou com o dragão.'],
+  ['Carmila', 'carmila', 'o pôr do sol combinou com o dragão. 🌅'],
+  ['Morgana', 'morgana', 'isso foi uma curva ou um tropeço aéreo? 😏'],
+  ['viewer', 'viewer', 'alguém clipa isso AGORA 🎬'],
+  ['Lenora', 'lenora', 'eu faria essa curva de olhos fechados.'],
+  ['viewer', 'viewer', 'o dragão tá fazendo todo o trabalho kkkk'],
+  ['Morgana', 'morgana', 'respira, herói. o chat percebe o pânico.'],
+  ['Carmila', 'carmila', 'ele voa como quem sonha acordado… ✨'],
+  ['Merlin', 'merlin', 'altitude é paciência. velocidade é vaidade.'],
+  ['viewer', 'viewer', 'QUE VISTA É ESSA 🤯'],
+  ['Lenora', 'lenora', 'se errar o próximo anel eu vou rir. alto.'],
+  ['Morgana', 'morgana', 'plateia de milhares e ele escolhe o caminho longo.'],
+  ['viewer', 'viewer', 'só eu ou o Cristal tá piscando pra gente? 🔴'],
+  ['Carmila', 'carmila', 'segura firme, Arthur. a gente tá aqui.'],
+  ['Merlin', 'merlin', 'cada anel é uma promessa cumprida.'],
+  ['viewer', 'viewer', 'dragão dourado supremacy 🐉✨'],
+  ['Lenora', 'lenora', 'tá. isso foi bonito. não repete que eu nego.'],
+  ['Morgana', 'morgana', 'aplaudam, mortais. ele ensaiou no espelho.'],
 ];
+const CHAT_EVENTS = {
+  ring: [
+    ['viewer', 'viewer', 'ANELLLL 🔥🔥🔥'],
+    ['Morgana', 'morgana', 'um anel. não se acostuma com elogio.'],
+    ['Lenora', 'lenora', 'ok, essa foi limpa. 👏'],
+    ['Carmila', 'carmila', 'viu? você consegue. 💛'],
+    ['Merlin', 'merlin', 'o Cristal cantou. ouçam.'],
+  ],
+  stall: [
+    ['viewer', 'viewer', 'ELE TÁ CAINDO?? 😱'],
+    ['Morgana', 'morgana', 'mergulha, gênio. física básica.'],
+    ['Lenora', 'lenora', 'NÃO me faz pular aí pra te salvar.'],
+  ],
+  boost: [
+    ['viewer', 'viewer', 'VELOCIDADE MÁXIMA 🚀'],
+    ['Morgana', 'morgana', 'fugindo de quê, exatamente?'],
+    ['Carmila', 'carmila', 'devagar também é bonito, Arthur…'],
+  ],
+  fire: [
+    ['viewer', 'viewer', 'FOGOOO 🔥🐉'],
+    ['Morgana', 'morgana', 'finalmente um pouco de drama.'],
+    ['Lenora', 'lenora', 'isso eu aprovo.'],
+  ],
+  landing: [
+    ['viewer', 'viewer', 'POUSA POUSA POUSA 🙏'],
+    ['Carmila', 'carmila', 'o tapete vermelho te espera.'],
+    ['Morgana', 'morgana', 'se tropeçar no pouso eu viro lenda no seu lugar.'],
+  ],
+};
 const el = id => document.getElementById(id);
 const hud = {
   viewers: el('viewers'), chat: el('chat'), ringCount: el('ringCount'), clock: el('clock'),
@@ -1029,10 +1289,13 @@ const hud = {
       html += cards[d] ? '<i class="card">' + cards[d] + '</i>' : '<i>' + d + '</i>';
   hud.compassStrip.innerHTML = html;
 }
-let chatIndex = 0, chatTimer = 0;
-function pushChat(force) {
-  const [who, cls, text] = CHAT_LINES[chatIndex % CHAT_LINES.length];
-  chatIndex++;
+let chatTimer = 0, lastChat = -1;
+function pushChat(force, pool) {
+  const lines = pool || CHAT_LINES;
+  let i = Math.floor(Math.random() * lines.length);
+  if (lines === CHAT_LINES && i === lastChat) i = (i + 1) % lines.length;
+  lastChat = i;
+  const [who, cls, text] = lines[i];
   const div = document.createElement('div');
   div.className = 'msg';
   const name = document.createElement('span');
@@ -1078,7 +1341,7 @@ const Game = {
       r.passed = false; r.group.visible = true; r.group.scale.setScalar(1);
       r.hoop.material.emissive.setHex(0x1499c9); r.hoop.material.color.setHex(0x54d8f2);
     });
-    hud.chat.innerHTML = ''; chatIndex = 0;
+    hud.chat.innerHTML = '';
     for (let i = 0; i < 4; i++) pushChat(true);
     hud.end.classList.add('hidden');
   },
@@ -1101,12 +1364,16 @@ const Game = {
     if (code === 'KeyC' && this.mode === 'flying') {
       this.cockpit = !this.cockpit;
       visor.visible = this.cockpit;
-      arthur.visible = !this.cockpit;
+      riders[CHARACTERS[currentChar].id].visible = !this.cockpit;
       toast(this.cockpit ? 'Visor do Cristal' : 'Vista do dragão');
     }
     if (code === 'KeyP' && this.mode === 'flying') {
       this.paused = !this.paused;
       toast(this.paused ? 'Transmissão pausada' : 'De volta ao voo');
+    }
+    if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(code) && this.mode === 'title') {
+      const c = selectCharacter(Number(code.slice(-1)) - 1);
+      toast(c.name + ' · ' + c.mount);
     }
     if (code === 'KeyM') {
       AudioSys.muted = !AudioSys.muted;
@@ -1136,7 +1403,14 @@ const Game = {
       if (Math.abs(mouseSteer.y) > 0.16) pitchIn += -mouseSteer.y * 0.8;
     }
     pitchIn = clamp(pitchIn, -1, 1); rollIn = clamp(rollIn, -1, 1);
+    // smoothed stick: inputs ease in/out instead of snapping
+    const ease = Math.min(1, dt * 5.2);
+    this.pitchInS = lerp(this.pitchInS || 0, pitchIn, ease);
+    this.rollInS = lerp(this.rollInS || 0, rollIn, ease);
+    pitchIn = this.pitchInS; rollIn = this.rollInS;
     const boosting = (keys.ShiftLeft || keys.ShiftRight) && this.vigor > 1;
+    if (boosting && !this.boostChatAt) { pushChat(true, CHAT_EVENTS.boost); this.boostChatAt = this.time + 18; }
+    if (this.boostChatAt && this.time > this.boostChatAt) this.boostChatAt = 0;
     const braking = keys.KeyF || keys.ControlLeft;
     const flapping = keys.Space && this.vigor > 2;
     // --- energy model: dive to gain speed, climb to spend it, stall if greedy ---
@@ -1153,13 +1427,13 @@ const Game = {
     this.speed -= Math.sin(this.pitch) * 13.5 * dt;          // gravity trades height for speed
     this.speed = clamp(this.speed, 11, 88);
     const stalled = this.speed < 21;
-    if (stalled && !this.stallWarned) { toast('Stall! Mergulhe para recuperar velocidade'); this.stallWarned = true; }
+    if (stalled && !this.stallWarned) { toast('Stall! Mergulhe para recuperar velocidade'); this.stallWarned = true; pushChat(true, CHAT_EVENTS.stall); }
     if (!stalled) this.stallWarned = false;
     const authority = clamp(this.speed / 42, 0.35, 1.25) * (stalled ? 0.45 : 1);
     this.pitch += pitchIn * 0.85 * authority * dt;
     if (stalled) this.pitch -= 0.75 * dt;                    // nose drops on its own
     this.pitch = clamp(this.pitch, -0.92, 0.78);
-    this.roll = lerp(this.roll, rollIn * 0.98, Math.min(1, dt * 4.2));
+    this.roll = lerp(this.roll, rollIn * 0.98, Math.min(1, dt * 3.1));
     this.yaw += Math.sin(this.roll) * 0.72 * authority * dt;
     // soft world bounds: the Crystal nudges Arthur back to the valley
     if (Math.abs(this.pos.x) > 1250 || this.pos.z > 980 || this.pos.z < -1240) {
@@ -1184,6 +1458,8 @@ const Game = {
       spawnParticles(mouth, 7, 0xff8a2a, 0.16, 26, 0.62, -4, fwd);
       spawnParticles(mouth, 3, 0xffd76a, 0.10, 30, 0.42, -6, fwd);
       if (this.fireTimer <= 0) { AudioSys.fire(); this.fireTimer = 0.34; this.shake = Math.max(this.shake, 0.12); }
+      if (!this.fireChatAt) { pushChat(true, CHAT_EVENTS.fire); this.fireChatAt = this.time + 20; }
+      if (this.fireChatAt && this.time > this.fireChatAt) this.fireChatAt = 0;
     }
     // --- rings ---
     const next = rings.find(r => !r.passed);
@@ -1197,7 +1473,7 @@ const Game = {
       for (let i = 0; i < 5; i++) spawnHeart();
       toast(this.ringsPassed >= 8 ? 'Todos os anéis! Pouse no pátio de Camelot'
         : 'Anel ' + this.ringsPassed + ' de 8!');
-      pushChat(true);
+      pushChat(true, CHAT_EVENTS.ring);
     }
     // --- landing / crash ---
     const groundH = terrainH(this.pos.x, this.pos.z);
@@ -1263,23 +1539,39 @@ function animateDragon(t, dt) {
   // wingbeat: lazy glide at cruise, hard beats when flapping or slow
   const beatRate = lerp(2.1, 5.4, Game.flapBoost) + (Game.speed < 26 ? 1.6 : 0);
   const beatAmp = lerp(0.30, 0.78, Game.flapBoost) + (Game.speed < 26 ? 0.22 : 0);
-  const flap = Math.sin(t * beatRate * Math.PI) * beatAmp;
+  const flapRaw = Math.sin(t * beatRate * Math.PI);
+  const flap = Math.sign(flapRaw) * Math.pow(Math.abs(flapRaw), 0.8) * beatAmp;
   const glide = -0.10 - speedNorm * 0.14; // wings sweep back a touch at speed
   wingR.rotation.z = glide + flap;
   wingL.rotation.z = -glide - flap;
   wingR.rotation.y = speedNorm * 0.22; wingL.rotation.y = -speedNorm * 0.22;
   dragonBody.position.y = Math.sin(t * beatRate * Math.PI - 0.7) * (0.35 + Game.flapBoost * 0.5);
   dragonBody.rotation.x = Math.sin(t * beatRate * Math.PI - 0.4) * 0.022;
+  dragonBody.rotation.z = Math.sin(t * beatRate * Math.PI - 1.1) * 0.02 - Game.roll * 0.12;
+  dragonBody.rotation.y = Math.sin(t * 1.35) * 0.025 + Game.roll * 0.1;
   // tail undulates, head scans the course, Arthur leans into the turn
   dragon.userData.tail.forEach((seg, i) => {
-    seg.rotation.y = Math.sin(t * 2.2 - i * 0.75) * 0.14;
+    seg.rotation.y = Math.sin(t * 2.2 - i * 0.75) * 0.14 + Game.roll * 0.05 * i;
     seg.rotation.x = Math.sin(t * 1.7 - i * 0.6) * 0.05;
   });
   dragonHead.rotation.y = Math.sin(t * 0.55) * 0.14 - Game.roll * 0.35;
   dragonHead.rotation.x = Math.sin(t * 0.8) * 0.05 - Game.pitch * 0.35;
-  arthur.rotation.z = -Game.roll * 0.38;
-  arthur.rotation.x = Game.pitch * 0.30 + Math.sin(t * beatRate * Math.PI) * 0.03;
-  if (arthur.userData.head) arthur.userData.head.rotation.y = Math.sin(t * 0.4) * 0.22;
+  const rider = riders[CHARACTERS[currentChar].id];
+  rider.rotation.z = -Game.roll * 0.38;
+  rider.rotation.x = Game.pitch * 0.30 + Math.sin(t * beatRate * Math.PI) * 0.03;
+  if (rider.userData.head) rider.userData.head.rotation.y = Math.sin(t * 0.4) * 0.22;
+  if (rider.userData.chaosOrb) {
+    rider.userData.chaosOrb.position.y = 3.4 + Math.sin(t * 2.1) * 0.3;
+    rider.userData.chaosOrb.rotation.y = t * 1.6;
+  }
+  if (rider !== arthur && rider.userData.cape) { // cloth wave for the other capes
+    const cp = rider.userData.cape.geometry.attributes.position, base = rider.userData.capeBase;
+    for (let i = 0; i < cp.count; i++) {
+      const bx = base[i * 3], by = base[i * 3 + 1], hang = (3.9 - by) / 7.8;
+      cp.setZ(i, Math.sin(t * 8.4 - hang * 6.5 + bx * 1.7) * (0.14 + speedNorm * 0.45) * hang);
+    }
+    cp.needsUpdate = true;
+  }
   // cape cloth wave, stronger with airspeed
   const posAttr = capeMesh.geometry.attributes.position;
   const wave = 0.16 + speedNorm * 0.5;
@@ -1293,15 +1585,20 @@ function animateDragon(t, dt) {
   posAttr.needsUpdate = true;
   capeMesh.geometry.computeVertexNormals();
   // crystal bobbing by Arthur's head, live dot blinking
-  crystal.position.set(3.15 + Math.sin(t * 1.7) * 0.22,
-    7.65 + Math.sin(t * 2.3) * 0.34, -1.7 + Math.cos(t * 1.3) * 0.2);
+  crystal.position.set(3.6 + Math.sin(t * 1.7) * 0.22,
+    8.1 + Math.sin(t * 2.3) * 0.34, -1.9 + Math.cos(t * 1.3) * 0.2);
   crystal.rotation.y = t * 0.9; crystal.rotation.x = Math.sin(t * 0.7) * 0.35;
   crystal.userData.core.rotation.y = -t * 2.2;
   crystal.userData.liveDot.material.emissiveIntensity = (Math.sin(t * 5.2) > 0 ? 3.4 : 0.25);
+  if ((CHARACTERS[currentChar].id === 'lenora' || CHARACTERS[currentChar].id === 'morgana')
+      && Math.random() < dt * 22) { // mist / magic shedding off the mount
+    _v1.set((rand() - 0.5) * 7, (rand() - 0.5) * 4, rand() * 16 - 6).applyMatrix4(dragon.matrixWorld);
+    spawnParticles(_v1, 1, CHARACTERS[currentChar].trail, 0.4, 2.2, 1.15, 1.4, null);
+  }
   if (flying && Math.random() < dt * 8) { // sparkle trail off the wingtips
     for (const s of [-1, 1]) {
       _v1.set(s * 16.5, 2.4, 0.5).applyMatrix4(dragon.matrixWorld);
-      spawnParticles(_v1, 1, 0xffb84d, 0.25, 1.6, 0.55, -0.6, null);
+      spawnParticles(_v1, 1, CHARACTERS[currentChar].trail, 0.25, 1.6, 0.55, -0.6, null);
     }
   }
 }
@@ -1381,8 +1678,8 @@ function updateCamera(dt, t) {
     return;
   }
   // chase view, offset to the side so Arthur, cape and Crystal all read on screen
-  const back = SHOT === 'cover' ? 27 : 36, up = SHOT === 'cover' ? 6.8 : 11.5;
-  const side = SHOT === 'cover' ? 16.5 : 6.5;
+  const back = SHOT === 'cover' ? 25 : 36, up = SHOT === 'cover' ? 6.4 : 11.5;
+  const side = SHOT === 'cover' ? 18 : 6.5;
   _v2.copy(Game.pos).addScaledVector(fwd, -back);
   _v2.y += up;
   _v3.set(Math.cos(Game.yaw), 0, Math.sin(Game.yaw)); // right vector
@@ -1451,7 +1748,7 @@ function updateHUD(dt) {
   }
   chatTimer -= dt;
   if (Game.mode === 'flying' && chatTimer <= 0 && !SHOT) {
-    chatTimer = 4.2 + rand() * 2.4;
+    chatTimer = 2.4 + rand() * 2.6;
     pushChat(false);
     if (rand() > 0.45) spawnHeart();
   }
@@ -1480,7 +1777,7 @@ function stageShot(name) {
     place(-58, 140, -196, -0.38, -0.03, -0.34, 58, 3, 6912, 3000, 71);
   } else if (name === 'cockpit') {
     place(38, 116, -428, 0.42, -0.02, 0.16, 55, 4, 8430, 4000, 96);
-    Game.cockpit = true; visor.visible = true; arthur.visible = false;
+    Game.cockpit = true; visor.visible = true; riders[CHARACTERS[currentChar].id].visible = false;
     drawVisor({ alt: 74, speedKmh: 198, heading: 24, cardinal: 'NE',
       pitch: -0.02, roll: 0.16, viewers: Game.viewers });
   } else if (name === 'castle') {
@@ -1488,10 +1785,17 @@ function stageShot(name) {
   }
   // a lively, fixed chat for the poster frames
   hud.chat.innerHTML = '';
-  const lines = name === 'castle' ? [8, 0, 10, 4] : name === 'cockpit' ? [2, 0, 12, 5] : [0, 1, 3, 5];
-  lines.forEach(i => { chatIndex = i; pushChat(true); });
+  const lines = name === 'castle' ? [8, 14, 10, 29] : name === 'cockpit' ? [2, 14, 12, 5] : [14, 1, 22, 5];
+  lines.forEach(i => pushChat(true, [CHAT_LINES[i]]));
   for (let i = 0; i < 3; i++) spawnHeart();
 }
+selectCharacter(Math.max(0, CHARACTERS.findIndex(c => c.id === params.get('char'))));
+document.querySelectorAll('.charCard').forEach((card, i) => {
+  card.addEventListener('click', e => {
+    e.stopPropagation(); selectCharacter(i); AudioSys.init(); AudioSys.pop();
+  });
+  card.addEventListener('mousedown', e => e.stopPropagation());
+});
 if (SHOT) stageShot(SHOT);
 else { Game.reset(); Game.mode = 'title'; }
 
