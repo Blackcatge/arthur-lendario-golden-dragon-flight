@@ -102,7 +102,7 @@ fill.position.set(520, 190, 920); scene.add(fill);
 
 /* ============================== terrain ============================== */
 {
-  const SIZE = 4600, SEG = 232;
+  const SIZE = 4600, SEG = 300;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
@@ -119,10 +119,10 @@ fill.position.set(520, 190, 920); scene.add(fill);
     c.copy(cGrass).lerp(cMeadow, clamp(noise2(x * 3, z * 3) * 0.5 + 0.5, 0, 1));
     c.lerp(cForest, smooth(40, 130, h) * 0.8);
     c.lerp(cSand, smooth(26, 8, Math.abs(x - riverX(z))) * 0.75);
-    c.lerp(cRock, smooth(16, 42, slope));
+    c.lerp(cRock, smooth(10, 55, slope) * 0.85);
     c.lerp(cRock, smooth(190, 300, h) * 0.65);
     c.lerp(cSnow, smooth(300, 410, h));
-    const shade = 0.97 + noise2(x * 9, z * 9) * 0.05; // soft mottling, no facet sparkle
+    const shade = 0.98 + noise2(x * 2.2, z * 2.2) * 0.035; // soft mottling, no facet sparkle
     colors[i * 3] = c.r * shade; colors[i * 3 + 1] = c.g * shade; colors[i * 3 + 2] = c.b * shade;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -170,20 +170,22 @@ function scatter(count, accept) {
     h > 9 && h < 215 && Math.abs(x - riverX(z)) > 34 &&
     Math.hypot(x - CASTLE.x, z - CASTLE.z) > 240 && Math.hypot(x, z - 720) > 90);
   const trunk = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.5, 0.8, 5, 5),
+    new THREE.CylinderGeometry(0.55, 0.9, 5, 10),
     new THREE.MeshStandardMaterial({ color: 0x5d3d24, roughness: 1 }), spots.length);
   const crown = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(4.4, 15, 11),
+    new THREE.SphereGeometry(4.6, 14, 11),
     new THREE.MeshStandardMaterial({ color: 0x1e5a2c, roughness: 0.9 }), spots.length);
   const crown2 = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(3.0, 10, 11),
+    new THREE.SphereGeometry(3.2, 13, 10),
     new THREE.MeshStandardMaterial({ color: 0x2a7a3a, roughness: 0.9 }), spots.length);
   spots.forEach(([x, h, z], i) => {
     const s = 0.75 + rand() * 1.15, rot = rand() * Math.PI * 2;
     dummy.position.set(x, h + 2.2 * s, z); dummy.rotation.set(0, rot, 0);
     dummy.scale.setScalar(s); dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = h + (5 + 6.5) * s; dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = h + (5 + 12.5) * s; dummy.updateMatrix(); crown2.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = h + 9.5 * s; dummy.scale.set(s, s * 1.55, s); dummy.updateMatrix();
+    crown.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = h + 15.5 * s; dummy.scale.set(s, s * 1.5, s); dummy.updateMatrix();
+    crown2.setMatrixAt(i, dummy.matrix); dummy.scale.setScalar(s);
   });
   crown.castShadow = false; // instanced shadows are the costly kind
   { const c = new THREE.Color();
@@ -250,7 +252,7 @@ const chimneySmoke = [];
   const n = houseData.length;
   const wallsIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshStandardMaterial({ roughness: 0.9 }), n);
-  const roofsIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.78, 6.5, 4),
+  const roofsIM = new THREE.InstancedMesh(new THREE.ConeGeometry(0.78, 6.5, 12),
     new THREE.MeshStandardMaterial({ roughness: 0.85 }), n);
   const doorsIM = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 3.6, 0.3),
     new THREE.MeshStandardMaterial({ color: 0x5d3d24, roughness: 1 }), n);
@@ -352,10 +354,10 @@ function bannerTexture() {
   // the keep
   box(86, 96, 70, 0, 48, -18);
   box(96, 10, 80, 0, 100, -18, stoneDark);
-  const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(62, 44, 4), roofBlue);
+  const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(62, 44, 12), roofBlue);
   keepRoof.position.set(0, 127, -18); keepRoof.rotation.y = Math.PI / 4;
   keepRoof.scale.set(1, 1, 0.82); keepRoof.castShadow = true; castle.add(keepRoof);
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(3.2, 26, 6), gold);
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(3.2, 26, 14), gold);
   spire.position.set(0, 160, -18); castle.add(spire);
   const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(4.6, 1),
     new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: 0x37b6ff, emissiveIntensity: 1.6,
@@ -364,12 +366,12 @@ function bannerTexture() {
   // corner towers with blue conical roofs
   for (const [tx, tz, th] of [[-105, 96, 74], [105, 96, 74], [-105, -96, 88], [105, -96, 88],
                               [-52, -52, 118], [52, -52, 118], [-26, 100, 84], [26, 100, 84]]) {
-    const tower = new THREE.Mesh(new THREE.CylinderGeometry(13, 15, th, 10), stone);
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(13, 15, th, 24), stone);
     tower.position.set(tx, th / 2, tz); tower.castShadow = true; tower.receiveShadow = true;
     castle.add(tower);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(17.5, 34, 10), roofBlue);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(17.5, 34, 24), roofBlue);
     cone.position.set(tx, th + 17, tz); cone.castShadow = true; castle.add(cone);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(2.1, 8, 6), gold);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(2.1, 16, 12), gold);
     tip.position.set(tx, th + 35.5, tz); castle.add(tip);
     for (let wn = 0; wn < 3; wn++) {
       const a = Math.atan2(-tz, -tx) + (rand() - 0.5) * 0.9; // face roughly south/outward
@@ -429,12 +431,12 @@ function bannerTexture() {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + 0.39;
     const tx = Math.cos(a) * 41, tz = Math.sin(a) * 41;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 9, 6), poleMat);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 9, 14), poleMat);
     pole.position.set(tx, 4.5, tz); pole.castShadow = true; court.add(pole);
-    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.9, 1.4, 8),
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.9, 1.4, 14),
       new THREE.MeshStandardMaterial({ color: 0x6e5a3a, roughness: 0.6, metalness: 0.6 }));
     bowl.position.set(tx, 9.4, tz); court.add(bowl);
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(1.45, 4.6, 7),
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(1.45, 4.6, 12),
       new THREE.MeshStandardMaterial({ color: 0xffb84d, emissive: 0xff7a1e, emissiveIntensity: 3.2,
         transparent: true, opacity: 0.92 }));
     flame.position.set(tx, 12.2, tz); court.add(flame);
@@ -493,7 +495,7 @@ const dragonBody = new THREE.Group(); dragon.add(dragonBody);
   // dorsal spikes from head to tail
   for (let i = 0; i < 15; i++) {
     const t = i / 14, z = -12.4 + t * 24, y = 4.6 - Math.sin(t * Math.PI) * -0.4 - t * 2.6;
-    const spike = part(new THREE.ConeGeometry(0.42 - t * 0.16, 1.9 - Math.abs(t - 0.35) * 1.6, 5),
+    const spike = part(new THREE.ConeGeometry(0.34 - t * 0.12, 1.45 - Math.abs(t - 0.35) * 1.2, 12),
       MAT.horn, 0, Math.max(y, 1.2), z, dragonBody);
     spike.rotation.x = 0.5;
   }
@@ -507,17 +509,17 @@ const dragonBody = new THREE.Group(); dragon.add(dragonBody);
     mesh.scale.set(0.88, 0.82, 2.1); mesh.castShadow = true; seg.add(mesh);
     parent.add(seg); dragon.userData.tail.push(seg); parent = seg;
   }
-  const spade = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.4, 4), MAT.goldBright);
+  const spade = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.4, 12), MAT.goldBright);
   spade.position.set(0, 0.4, 3.6); spade.rotation.x = Math.PI / 2.4; spade.scale.set(1, 1, 0.32);
   spade.castShadow = true; parent.add(spade);
   // tucked legs with claws
   for (const s of [-1, 1]) for (const zz of [-3.6, 3.9]) {
     const thigh = part(new THREE.SphereGeometry(1.55, 10, 8), MAT.gold, s * 2.5, -1.7, zz, dragonBody);
     thigh.scale.set(0.8, 1.05, 1.5);
-    const shin = part(new THREE.CylinderGeometry(0.55, 0.42, 3.4, 7), MAT.goldBright, s * 2.9, -3.1, zz + 0.9, dragonBody);
+    const shin = part(new THREE.CylinderGeometry(0.55, 0.42, 3.4, 14), MAT.goldBright, s * 2.9, -3.1, zz + 0.9, dragonBody);
     shin.rotation.x = 1.15;
     for (let toe = -1; toe <= 1; toe++) {
-      const claw = part(new THREE.ConeGeometry(0.24, 1.25, 5), MAT.horn,
+      const claw = part(new THREE.ConeGeometry(0.24, 1.25, 12), MAT.horn,
         s * 2.9 + toe * 0.55, -3.9, zz + 2.9, dragonBody);
       claw.rotation.x = Math.PI / 2.15;
     }
@@ -537,9 +539,9 @@ dragonHead.position.set(0, 3.7, -13.2); dragonBody.add(dragonHead);
   jaw.scale.set(0.72, 0.3, 1.55);
   dragonHead.userData.jaw = jaw;
   for (const s of [-1, 1]) {
-    const horn = part(new THREE.ConeGeometry(0.4, 3.6, 6), MAT.horn, s * 1.05, 1.35, 1.3, dragonHead);
+    const horn = part(new THREE.ConeGeometry(0.4, 3.6, 12), MAT.horn, s * 1.05, 1.35, 1.3, dragonHead);
     horn.rotation.x = 1.92; horn.rotation.z = -s * 0.34;
-    const ear = part(new THREE.ConeGeometry(0.85, 2.6, 4), MAT.membrane, s * 1.75, 0.55, 0.9, dragonHead);
+    const ear = part(new THREE.ConeGeometry(0.85, 2.6, 12), MAT.membrane, s * 1.75, 0.55, 0.9, dragonHead);
     ear.rotation.z = s * 1.85; ear.scale.set(1, 1, 0.3);
     const eye = part(new THREE.SphereGeometry(0.34, 10, 8),
       new THREE.MeshStandardMaterial({ color: 0xffc233, emissive: 0xff9500, emissiveIntensity: 2.4 }),
@@ -550,12 +552,12 @@ dragonHead.position.set(0, 3.7, -13.2); dragonBody.add(dragonHead);
     const nostril = part(new THREE.SphereGeometry(0.2, 7, 6), MAT.leather, s * 0.52, 0.42, -4.75, dragonHead);
     nostril.castShadow = false;
     for (let tooth = 0; tooth < 4; tooth++) {
-      const t = part(new THREE.ConeGeometry(0.15, 0.62, 4), MAT.horn,
+      const t = part(new THREE.ConeGeometry(0.15, 0.62, 12), MAT.horn,
         s * (0.72 - tooth * 0.05), -0.92, -3.9 + tooth * 0.85, dragonHead);
       t.rotation.x = Math.PI;
     }
   }
-  const crest = part(new THREE.ConeGeometry(0.5, 2.2, 5), MAT.horn, 0, 1.85, -0.4, dragonHead);
+  const crest = part(new THREE.ConeGeometry(0.5, 2.2, 12), MAT.horn, 0, 1.85, -0.4, dragonHead);
   crest.rotation.x = 0.55;
 }
 /* wings: scalloped membrane on a bone frame, flapped from the shoulder */
@@ -570,22 +572,22 @@ function buildWing(side) {
   shape.quadraticCurveTo(side * 8.4, -5.6, side * 6.0, -3.8);
   shape.quadraticCurveTo(side * 4.2, -7.2, side * 2.0, -5.0);
   shape.quadraticCurveTo(side * 0.8, -2.4, 0, 0);
-  const membrane = new THREE.Mesh(new THREE.ShapeGeometry(shape, 6), MAT.membrane);
+  const membrane = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), MAT.membrane);
   membrane.rotation.x = -Math.PI / 2 + 0.06; // lie flat: shape Y becomes -Z (backwards)
   membrane.castShadow = true;
   wing.add(membrane);
   // arm bones along the leading edge, finger struts fanning to the scallops
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.55, 8.0, 7), MAT.gold);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.55, 8.0, 14), MAT.gold);
   arm.position.set(side * 3.7, 0.16, -0.95); arm.rotation.z = side * (Math.PI / 2 - 0.24);
   arm.castShadow = true; wing.add(arm);
-  const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.32, 8.2, 6), MAT.goldBright);
+  const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.32, 8.2, 14), MAT.goldBright);
   fore.position.set(side * 11.4, 0.16, -2.25); fore.rotation.z = side * (Math.PI / 2 - 0.09);
   fore.castShadow = true; wing.add(fore);
-  const claw = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.7, 5), MAT.horn);
+  const claw = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.7, 12), MAT.horn);
   claw.position.set(side * 7.5, 0.5, -2.1); claw.rotation.x = -0.7; wing.add(claw);
   for (const [fx, fz] of [[10.2, 0.6], [6.0, 2.2], [2.0, 3.2]]) {
     const len = Math.hypot(fx - 7.5, fz + 1.9);
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, len, 5), MAT.gold);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, len, 14), MAT.gold);
     strut.position.set(side * (7.5 + fx) / 2, 0.1, (-1.9 + fz) / 2);
     strut.rotation.order = 'YXZ';
     strut.rotation.y = Math.atan2(fz + 1.9, side * (fx - 7.5)) * (side > 0 ? 1 : -1) * -1 + (side < 0 ? Math.PI : 0);
@@ -607,35 +609,35 @@ let capeMesh, capeBase;
   const hips = part(new THREE.SphereGeometry(1.25, 16, 12), MAT.armorBlue, 0, 0.55, 0.55, arthur);
   hips.scale.set(1.05, 0.8, 1.0);
   const torso = part(new THREE.SphereGeometry(1.5, 20, 15), MAT.armorBlue, 0, 2.05, 0.25, arthur);
-  torso.scale.set(1.14, 1.34, 0.9); torso.rotation.x = -0.14;
+  torso.scale.set(1.14, 1.18, 0.9); torso.rotation.x = -0.14;
   const chestPlate = part(new THREE.SphereGeometry(1.32, 13, 11), MAT.goldBright, 0, 2.35, -0.28, arthur);
   chestPlate.scale.set(0.96, 1.12, 0.62); chestPlate.rotation.x = -0.14;
   // blue emblem with a gold star on the chest
   const emblem = part(new THREE.CylinderGeometry(0.62, 0.62, 0.22, 18), MAT.armorBlue, 0, 2.62, -1.12, arthur);
   emblem.rotation.x = Math.PI / 2 - 0.14;
-  const star = part(new THREE.ConeGeometry(0.34, 0.3, 5), MAT.goldBright, 0, 2.62, -1.3, arthur);
+  const star = part(new THREE.ConeGeometry(0.34, 0.3, 12), MAT.goldBright, 0, 2.62, -1.3, arthur);
   star.rotation.x = -Math.PI / 2 - 0.14;
   const belt = part(new THREE.TorusGeometry(1.32, 0.24, 6, 16), MAT.leather, 0, 1.02, 0.42, arthur);
   belt.rotation.x = Math.PI / 2 - 0.1; belt.scale.set(1, 0.85, 1);
   for (const s of [-1, 1]) {
     const pauldron = part(new THREE.SphereGeometry(0.94, 16, 12), MAT.armorBlue, s * 1.86, 3.22, 0.18, arthur);
     pauldron.scale.set(1, 0.82, 1);
-    const upperArm = part(new THREE.CylinderGeometry(0.44, 0.38, 2.3, 8), MAT.armor, s * 2.0, 2.15, -0.35, arthur);
+    const upperArm = part(new THREE.CylinderGeometry(0.44, 0.38, 2.3, 14), MAT.armor, s * 2.0, 2.15, -0.35, arthur);
     upperArm.rotation.z = s * 0.42; upperArm.rotation.x = -0.55;
-    const forearm = part(new THREE.CylinderGeometry(0.36, 0.3, 2.2, 8), MAT.armor, s * 1.55, 1.35, -1.85, arthur);
+    const forearm = part(new THREE.CylinderGeometry(0.36, 0.3, 2.2, 14), MAT.armor, s * 1.55, 1.35, -1.85, arthur);
     forearm.rotation.x = -1.15; forearm.rotation.z = s * 0.18;
     const hand = part(new THREE.SphereGeometry(0.42, 9, 8), MAT.skin, s * 1.32, 1.28, -2.95, arthur);
     hand.scale.set(0.9, 0.75, 1.25);
     // legs gripping the dragon's flanks
-    const thigh = part(new THREE.CylinderGeometry(0.58, 0.48, 2.9, 8), MAT.armor, s * 1.95, 0.15, -0.75, arthur);
+    const thigh = part(new THREE.CylinderGeometry(0.58, 0.48, 2.9, 14), MAT.armor, s * 1.95, 0.15, -0.75, arthur);
     thigh.rotation.z = s * 0.78; thigh.rotation.x = -0.7;
-    const shin = part(new THREE.CylinderGeometry(0.42, 0.34, 2.7, 8), MAT.armor, s * 2.85, -1.15, -0.15, arthur);
+    const shin = part(new THREE.CylinderGeometry(0.42, 0.34, 2.7, 14), MAT.armor, s * 2.85, -1.15, -0.15, arthur);
     shin.rotation.x = 0.5; shin.rotation.z = s * 0.22;
     const boot = part(new THREE.BoxGeometry(0.62, 0.5, 1.55), MAT.leather, s * 3.0, -2.35, -0.85, arthur);
     boot.rotation.x = 0.25;
   }
   // head: shoulder-length brown hair, full beard, confident grin
-  const head = new THREE.Group(); head.position.set(0, 4.35, -0.05); arthur.add(head);
+  const head = new THREE.Group(); head.position.set(0, 4.15, -0.05); head.scale.setScalar(1.52); arthur.add(head);
   arthur.userData.head = head;
   const skull = part(new THREE.SphereGeometry(0.98, 14, 12), MAT.skin, 0, 0.25, 0, head);
   skull.scale.set(0.92, 1.08, 0.98);
@@ -646,9 +648,16 @@ let capeMesh, capeBase;
   for (const s of [-1, 1]) {
     const lock = part(new THREE.BoxGeometry(0.42, 2.3, 0.85), MAT.hair, s * 0.92, -0.75, 0.28, head);
     lock.rotation.z = s * 0.1;
-    const eye = part(new THREE.SphereGeometry(0.13, 8, 7),
-      new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.4 }), s * 0.36, 0.34, -1.06, head);
-    eye.castShadow = false;
+    const eyeW = part(new THREE.SphereGeometry(0.24, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }), s * 0.37, 0.32, -1.0, head);
+    eyeW.scale.set(0.95, 1.25, 0.55); eyeW.castShadow = false;
+    const eye = part(new THREE.SphereGeometry(0.155, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x9a5a18, roughness: 0.25,
+        emissive: 0x5a3008, emissiveIntensity: 0.5 }), s * 0.37, 0.3, -1.12, head);
+    eye.scale.set(0.95, 1.3, 0.5); eye.castShadow = false;
+    const blush = part(new THREE.SphereGeometry(0.2, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf2a0a0, roughness: 0.9 }), s * 0.68, -0.12, -0.92, head);
+    blush.scale.set(1, 0.62, 0.35); blush.castShadow = false;
     const brow = part(new THREE.BoxGeometry(0.42, 0.11, 0.12), MAT.hair, s * 0.37, 0.58, -1.08, head);
     brow.rotation.z = -s * 0.14;
   }
@@ -659,7 +668,7 @@ let capeMesh, capeBase;
   beard.scale.set(0.9, 1.05, 0.78);
   const chinSkin = part(new THREE.SphereGeometry(0.62, 11, 9), MAT.skin, 0, -0.18, -0.78, head);
   chinSkin.scale.set(0.85, 0.8, 0.7);
-  const nose = part(new THREE.ConeGeometry(0.2, 0.55, 6), MAT.skin, 0, 0.02, -1.18, head);
+  const nose = part(new THREE.ConeGeometry(0.2, 0.55, 12), MAT.skin, 0, 0.02, -1.18, head);
   nose.rotation.x = -Math.PI / 2.3;
   const grin = part(new THREE.TorusGeometry(0.34, 0.075, 5, 10, Math.PI * 0.85),
     new THREE.MeshStandardMaterial({ color: 0x8a4a3a, roughness: 0.7 }), 0, -0.34, -1.14, head);
@@ -673,7 +682,7 @@ let capeMesh, capeBase;
   scabbard.rotation.x = 0.32; scabbard.rotation.z = 0.18;
   const guard = part(new THREE.BoxGeometry(1.35, 0.2, 0.34), MAT.armorBlue, -1.98, 1.12, -0.72, arthur);
   guard.rotation.x = 0.32;
-  const grip = part(new THREE.CylinderGeometry(0.17, 0.17, 1.05, 7), MAT.leather, -2.02, 1.42, -0.95, arthur);
+  const grip = part(new THREE.CylinderGeometry(0.17, 0.17, 1.05, 14), MAT.leather, -2.02, 1.42, -0.95, arthur);
   grip.rotation.x = 0.32 + Math.PI / 2.6;
   const pommel = part(new THREE.SphereGeometry(0.3, 9, 8), MAT.goldBright, -2.08, 1.78, -1.22, arthur);
   pommel.scale.set(1, 0.85, 1);
@@ -747,12 +756,12 @@ const pegasusExtras = new THREE.Group(); pegasusExtras.visible = false; dragonBo
 {
   const maneMat = new THREE.MeshStandardMaterial({ color: 0xd8c9a8, roughness: 0.9 });
   for (let i = 0; i < 7; i++) {
-    const tuft = part(new THREE.ConeGeometry(0.55, 2.6, 7), maneMat,
+    const tuft = part(new THREE.ConeGeometry(0.55, 2.6, 12), maneMat,
       0, 4.9 - i * 0.55, -12.6 + i * 1.15, pegasusExtras);
     tuft.rotation.x = 0.85; tuft.scale.set(0.55, 1, 1);
   }
   for (const s of [-1, 1]) {
-    const ear = part(new THREE.ConeGeometry(0.34, 1.5, 7), MAT.gold, s * 0.85, 2.1, -12.4, pegasusExtras);
+    const ear = part(new THREE.ConeGeometry(0.34, 1.5, 12), MAT.gold, s * 0.85, 2.1, -12.4, pegasusExtras);
     ear.rotation.z = -s * 0.25;
   }
 }
@@ -762,7 +771,7 @@ for (const [wing, side] of [[wingL, -1], [wingR, 1]]) {
   const featherMat = new THREE.MeshStandardMaterial({ color: 0xfaf3e2, roughness: 0.85,
     side: THREE.DoubleSide });
   for (let row = 0; row < 3; row++) for (let i = 0; i < 7; i++) {
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.85 - row * 0.14, 5.2 - row * 0.9, 7), featherMat);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.85 - row * 0.14, 5.2 - row * 0.9, 12), featherMat);
     f.position.set(side * (2.6 + i * 1.95), 0.22 + row * 0.16, 1.4 + row * 1.15 - i * 0.32);
     f.rotation.set(Math.PI / 2 - 0.32, 0, side * 0.5);
     f.scale.set(1, 1, 0.24); f.castShadow = true; feathers.add(f);
@@ -780,21 +789,21 @@ function buildRider(cfg) {
   const hips = part(new THREE.SphereGeometry(1.22, 16, 12), cloth2, 0, 0.55, 0.55, g);
   hips.scale.set(1.02, 0.8, 1);
   const torso = part(new THREE.SphereGeometry(1.46, 20, 15), cloth, 0, 2.05, 0.25, g);
-  torso.scale.set(cfg.slim ? 0.94 : 1.1, 1.34, 0.88); torso.rotation.x = -0.14;
+  torso.scale.set(cfg.slim ? 0.94 : 1.1, 1.16, 0.88); torso.rotation.x = -0.14;
   const belt = part(new THREE.TorusGeometry(1.28, 0.22, 6, 16), MAT.leather, 0, 1.02, 0.42, g);
   belt.rotation.x = Math.PI / 2 - 0.1; belt.scale.set(1, 0.85, 1);
   for (const s of [-1, 1]) {
     const shoulder = part(new THREE.SphereGeometry(0.88, 14, 11), cloth2, s * 1.78, 3.2, 0.18, g);
     shoulder.scale.set(1, 0.82, 1);
-    const arm = part(new THREE.CylinderGeometry(0.4, 0.34, 2.3, 9), cloth, s * 1.95, 2.15, -0.35, g);
+    const arm = part(new THREE.CylinderGeometry(0.4, 0.34, 2.3, 14), cloth, s * 1.95, 2.15, -0.35, g);
     arm.rotation.z = s * 0.42; arm.rotation.x = -0.55;
-    const fore = part(new THREE.CylinderGeometry(0.33, 0.28, 2.2, 9), cloth, s * 1.52, 1.35, -1.85, g);
+    const fore = part(new THREE.CylinderGeometry(0.33, 0.28, 2.2, 14), cloth, s * 1.52, 1.35, -1.85, g);
     fore.rotation.x = -1.15; fore.rotation.z = s * 0.18;
     const hand = part(new THREE.SphereGeometry(0.4, 10, 8), skin, s * 1.3, 1.28, -2.95, g);
     hand.scale.set(0.9, 0.75, 1.25);
-    const thigh = part(new THREE.CylinderGeometry(0.54, 0.45, 2.9, 9), cloth2, s * 1.92, 0.15, -0.75, g);
+    const thigh = part(new THREE.CylinderGeometry(0.54, 0.45, 2.9, 14), cloth2, s * 1.92, 0.15, -0.75, g);
     thigh.rotation.z = s * 0.78; thigh.rotation.x = -0.7;
-    const shin = part(new THREE.CylinderGeometry(0.4, 0.32, 2.7, 9), cloth2, s * 2.82, -1.15, -0.15, g);
+    const shin = part(new THREE.CylinderGeometry(0.4, 0.32, 2.7, 14), cloth2, s * 2.82, -1.15, -0.15, g);
     shin.rotation.x = 0.5; shin.rotation.z = s * 0.22;
     const boot = part(new THREE.BoxGeometry(0.6, 0.48, 1.5), MAT.leather, s * 2.98, -2.35, -0.85, g);
     boot.rotation.x = 0.25;
@@ -804,7 +813,7 @@ function buildRider(cfg) {
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
       new THREE.LineBasicMaterial({ color: 0x3a2415 })));
   }
-  const head = new THREE.Group(); head.position.set(0, 4.35, -0.05); g.add(head);
+  const head = new THREE.Group(); head.position.set(0, 4.1, -0.05); head.scale.setScalar(1.58); g.add(head);
   g.userData.head = head;
   const skull = part(new THREE.SphereGeometry(0.96, 18, 14), skin, 0, 0.25, 0, head);
   skull.scale.set(0.9, 1.06, 0.96);
@@ -813,12 +822,25 @@ function buildRider(cfg) {
   const face = part(new THREE.SphereGeometry(0.92, 18, 14), skin, 0, 0.1, -0.36, head);
   face.scale.set(0.84, 1.0, 0.88);
   for (const s of [-1, 1]) {
-    const eye = part(new THREE.SphereGeometry(0.13, 8, 7),
-      new THREE.MeshStandardMaterial({ color: cfg.eyes, roughness: 0.35,
-        emissive: cfg.eyes, emissiveIntensity: cfg.eyeGlow || 0 }), s * 0.35, 0.34, -1.04, head);
-    eye.castShadow = false;
+    const eyeW = part(new THREE.SphereGeometry(0.25, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }), s * 0.36, 0.32, -0.98, head);
+    eyeW.scale.set(0.95, 1.28, 0.55); eyeW.castShadow = false;
+    const eye = part(new THREE.SphereGeometry(0.165, 12, 10),
+      new THREE.MeshStandardMaterial({ color: cfg.eyes, roughness: 0.25,
+        emissive: cfg.eyes, emissiveIntensity: (cfg.eyeGlow || 0) + 0.35 }), s * 0.36, 0.3, -1.1, head);
+    eye.scale.set(0.95, 1.32, 0.5); eye.castShadow = false;
+    const blush = part(new THREE.SphereGeometry(0.2, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0xf2a0a0, roughness: 0.9 }), s * 0.66, -0.14, -0.9, head);
+    blush.scale.set(1, 0.62, 0.35); blush.castShadow = false;
+    const brow = part(new THREE.BoxGeometry(0.44, 0.1, 0.12), hairM, s * 0.37, 0.68, -1.02, head);
+    brow.rotation.z = -s * (cfg.hood ? 0.28 : 0.12); brow.castShadow = false;
     if (cfg.longHair) {
-      const lock = part(new THREE.BoxGeometry(0.44, 3.1, 0.8), hairM, s * 0.9, -1.15, 0.3, head);
+      for (let w = 0; w < 5; w++) {
+        const wave = part(new THREE.SphereGeometry(0.42 - w * 0.03, 12, 10), hairM,
+          s * (0.92 + Math.sin(w * 1.7) * 0.14), -0.35 - w * 0.62, 0.28, head);
+        wave.scale.set(0.9, 1.25, 0.95);
+      }
+      const lock = part(new THREE.BoxGeometry(0.4, 2.6, 0.72), hairM, s * 0.88, -1.3, 0.42, head);
       lock.rotation.z = s * 0.08;
       if (cfg.hairTips) {
         const tip = part(new THREE.BoxGeometry(0.46, 0.85, 0.82),
@@ -828,16 +850,16 @@ function buildRider(cfg) {
       }
     }
   }
-  const nose = part(new THREE.ConeGeometry(0.19, 0.52, 7), skin, 0, 0.02, -1.15, head);
+  const nose = part(new THREE.ConeGeometry(0.19, 0.52, 12), skin, 0, 0.02, -1.15, head);
   nose.rotation.x = -Math.PI / 2.3;
   if (cfg.beard) { // Merlin: long white beard, grave elder
-    const beard = part(new THREE.ConeGeometry(0.78, 3.4, 12), hairM, 0, -1.55, -0.55, head);
+    const beard = part(new THREE.ConeGeometry(0.92, 3.9, 14), hairM, 0, -1.8, -0.5, head);
     beard.rotation.x = Math.PI + 0.18; beard.scale.set(1, 1, 0.72);
-    const hat = part(new THREE.ConeGeometry(1.05, 2.9, 14), cloth, 0, 2.15, 0.15, head);
-    hat.rotation.x = 0.16;
-    const brim = part(new THREE.CylinderGeometry(1.42, 1.5, 0.18, 18), cloth, 0, 0.92, 0.1, head);
-    brim.rotation.x = 0.1;
-    const staff = part(new THREE.CylinderGeometry(0.13, 0.16, 7.6, 8), MAT.leather, 2.5, 1.6, -1.4, g);
+    const hoodM = part(new THREE.SphereGeometry(1.28, 18, 14), cloth, 0, 0.66, 0.52, head);
+    hoodM.scale.set(1.04, 1.14, 0.98);
+    const hoodPeak = part(new THREE.ConeGeometry(0.62, 1.5, 12), cloth, 0, 1.85, 0.62, head);
+    hoodPeak.rotation.x = 0.5;
+    const staff = part(new THREE.CylinderGeometry(0.13, 0.16, 7.6, 14), MAT.leather, 2.5, 1.6, -1.4, g);
     staff.rotation.x = 0.22;
     const orb = part(new THREE.OctahedronGeometry(0.52, 0),
       new THREE.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x4db8ff, emissiveIntensity: 1.6 }),
@@ -856,16 +878,16 @@ function buildRider(cfg) {
     lips.rotation.z = Math.PI + 0.2; lips.castShadow = false;
     const dagger = part(new THREE.BoxGeometry(0.3, 0.42, 3.1), MAT.leather, -1.72, 0.4, 0.9, g);
     dagger.rotation.x = 0.3;
-    const hilt = part(new THREE.CylinderGeometry(0.16, 0.16, 0.95, 8),
+    const hilt = part(new THREE.CylinderGeometry(0.16, 0.16, 0.95, 14),
       new THREE.MeshStandardMaterial({ color: 0xb78ae0, roughness: 0.5 }), -1.9, 1.05, -0.55, g);
     hilt.rotation.x = 1.15;
   }
   if (cfg.crown) { // Morgana: crystal crown, asymmetric smirk
     for (let i = 0; i < 7; i++) {
       const a = (i / 6 - 0.5) * 2.1;
-      const shard = part(new THREE.ConeGeometry(0.2, 1.15 - Math.abs(i - 3) * 0.14, 5),
-        new THREE.MeshStandardMaterial({ color: 0xd8b8ff, emissive: 0x9a5fd0, emissiveIntensity: 0.9 }),
-        Math.sin(a) * 0.92, 1.42, -Math.cos(a) * 0.55 + 0.28, head);
+      const shard = part(new THREE.ConeGeometry(0.26, 1.55 - Math.abs(i - 3) * 0.18, 12),
+        new THREE.MeshStandardMaterial({ color: 0x9a4fe0, emissive: 0x6e2fc0, emissiveIntensity: 0.7 }),
+        Math.sin(a) * 0.95, 1.62, -Math.cos(a) * 0.55 + 0.28, head);
       shard.rotation.z = -Math.sin(a) * 0.35; shard.castShadow = false;
     }
     const smirk = part(new THREE.TorusGeometry(0.3, 0.075, 5, 10, Math.PI * 0.65),
@@ -892,7 +914,7 @@ const riders = {
   lenora: buildRider({ cloth: 0x6e1226, cloth2: 0x14101c, cape: 0x0d0a12, slim: true,
     skin: 0xf2d4c2, hair: 0x14101c, hairTips: 0x8e2432, eyes: 0x8e1630, eyeGlow: 0.35,
     longHair: true, hood: true }),
-  morgana: buildRider({ cloth: 0x4c3468, cloth2: 0x35234c, cape: 0x3d2858, slim: true,
+  morgana: buildRider({ cloth: 0x1c1426, cloth2: 0x5e3a8e, cape: 0x2c1c48, slim: true,
     skin: 0xf0d8c8, hair: 0x1c1226, eyes: 0x8a3fe0, eyeGlow: 0.5, longHair: true, crown: true }),
 };
 function selectCharacter(index) {

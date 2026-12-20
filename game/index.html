@@ -105,8 +105,8 @@
     font-family: inherit; transition: transform .15s, border-color .15s, box-shadow .15s; }
   .charCard:hover { transform: translateY(-3px); }
   .charCard.sel { border-color: #ffd76a; box-shadow: 0 0 18px rgba(255,190,70,.55); transform: translateY(-3px); }
-  .charCard .dot { width: 26px; height: 26px; margin: 0 auto 5px; border-radius: 50%;
-    box-shadow: 0 0 12px currentColor; }
+  .charCard svg { width: 78px; height: 78px; display: block; margin: 0 auto 4px;
+    filter: drop-shadow(0 3px 8px rgba(0,0,0,.55)); }
   .charCard b { display: block; font-size: 16px; letter-spacing: .04em; }
   .charCard span { display: block; font-size: 11.5px; color: #cdbcf5; margin-top: 2px; }
   .charCard i { display: block; font-style: normal; font-size: 10px; color: #8fd8ff; margin-top: 4px; }
@@ -174,10 +174,59 @@
     <b>8 anéis do Cristal</b> sobre o vale ao pôr do sol e pouse no pátio de Camelot,
     com o reino inteiro assistindo.</div>
   <div id="charSelect" role="group" aria-label="Escolha o personagem">
-    <button class="charCard sel" type="button"><div class="dot" style="background:radial-gradient(circle at 35% 35%,#ffe9a8,#dd982e);color:#dd982e"></div><b>Arthur</b><span>Dragão Dourado</span><i>tecla 1</i></button>
-    <button class="charCard" type="button"><div class="dot" style="background:radial-gradient(circle at 35% 35%,#ffffff,#d8c9a8);color:#f3ead8"></div><b>Merlin</b><span>Pegasus</span><i>tecla 2</i></button>
-    <button class="charCard" type="button"><div class="dot" style="background:radial-gradient(circle at 35% 35%,#4a3a5e,#0d0a12);color:#6e5a8e"></div><b>Lenora</b><span>Dragão de Névoa</span><i>tecla 3</i></button>
-    <button class="charCard" type="button"><div class="dot" style="background:radial-gradient(circle at 35% 35%,#e6d4ff,#9a5fd0);color:#c99aff"></div><b>Morgana</b><span>Dragão de Magia</span><i>tecla 4</i></button>
+    <button class="charCard sel" type="button"><svg viewBox="0 0 80 80" aria-hidden="true">
+      <path d="M14 78 L22 44 L58 44 L66 78 Z" fill="#8e1a28"/>
+      <path d="M24 78 L28 50 L52 50 L56 78 Z" fill="#2e4a7a"/>
+      <path d="M30 78 L33 52 L47 52 L50 78 Z" fill="#d9a83e"/>
+      <circle cx="40" cy="34" r="21" fill="#f2c9a4"/>
+      <path d="M19 34 Q16 8 40 8 Q64 8 61 34 Q60 20 48 17 Q40 24 32 17 Q20 20 19 34Z" fill="#4a2c18"/>
+      <path d="M24 44 Q40 62 56 44 Q54 58 40 59 Q26 58 24 44Z" fill="#4a2c18"/>
+      <ellipse cx="32" cy="36" rx="4.6" ry="5.6" fill="#fff"/><ellipse cx="48" cy="36" rx="4.6" ry="5.6" fill="#fff"/>
+      <ellipse cx="32" cy="37" rx="2.8" ry="3.8" fill="#9a5a18"/><ellipse cx="48" cy="37" rx="2.8" ry="3.8" fill="#9a5a18"/>
+      <circle cx="33" cy="35" r="1.1" fill="#fff"/><circle cx="49" cy="35" r="1.1" fill="#fff"/>
+    </svg><b>Arthur</b><span>Dragão Dourado</span><i>tecla 1</i></button>
+    <button class="charCard" type="button"><svg viewBox="0 0 80 80" aria-hidden="true">
+      <path d="M16 78 L24 42 L56 42 L64 78 Z" fill="#1e4a7a"/>
+      <circle cx="40" cy="32" r="20" fill="#f2c9a4"/>
+      <path d="M18 40 Q14 6 40 5 Q66 6 62 40 L54 40 Q56 18 40 16 Q24 18 26 40Z" fill="#1e5a96"/>
+      <path d="M27 42 Q40 52 53 42 L47 78 Q40 84 33 78Z" fill="#f0ead8"/>
+      <ellipse cx="32" cy="34" rx="4.6" ry="5.6" fill="#fff"/><ellipse cx="48" cy="34" rx="4.6" ry="5.6" fill="#fff"/>
+      <ellipse cx="32" cy="35" rx="2.9" ry="3.9" fill="#1e8fe0"/><ellipse cx="48" cy="35" rx="2.9" ry="3.9" fill="#1e8fe0"/>
+      <circle cx="33" cy="33" r="1.1" fill="#fff"/><circle cx="49" cy="33" r="1.1" fill="#fff"/>
+      <path d="M26 27 L37 30 M54 27 L43 30" stroke="#f0ead8" stroke-width="3.4" stroke-linecap="round"/>
+      <rect x="66" y="18" width="3.4" height="60" rx="1.7" fill="#5d3d24"/>
+      <circle cx="67.7" cy="14" r="6" fill="#7fe7ff"/>
+    </svg><b>Merlin</b><span>Pegasus</span><i>tecla 2</i></button>
+    <button class="charCard" type="button"><svg viewBox="0 0 80 80" aria-hidden="true">
+      <path d="M14 78 L22 42 L58 42 L66 78 Z" fill="#14101c"/>
+      <path d="M28 78 L31 52 L49 52 L52 78 Z" fill="#6e1226"/>
+      <circle cx="40" cy="33" r="20" fill="#f6d8c8"/>
+      <path d="M17 44 Q12 5 40 4 Q68 5 63 44 Q66 62 58 66 Q62 40 52 24 Q40 15 28 24 Q18 40 22 66 Q14 62 17 44Z" fill="#14101c"/>
+      <ellipse cx="32" cy="36" rx="4.8" ry="5.8" fill="#fff"/><ellipse cx="48" cy="36" rx="4.8" ry="5.8" fill="#fff"/>
+      <ellipse cx="32" cy="37" rx="3" ry="4" fill="#c01430"/><ellipse cx="48" cy="37" rx="3" ry="4" fill="#c01430"/>
+      <circle cx="33" cy="35" r="1.1" fill="#fff"/><circle cx="49" cy="35" r="1.1" fill="#fff"/>
+      <path d="M25 28 L37 31 M55 28 L43 31" stroke="#14101c" stroke-width="2.6" stroke-linecap="round"/>
+      <ellipse cx="40" cy="47" rx="3.4" ry="1.9" fill="#a81c38"/>
+      <polygon points="40,54 43.5,59 40,65 36.5,59" fill="#a55eff"/>
+    </svg><b>Lenora</b><span>Dragão de Névoa</span><i>tecla 3</i></button>
+    <button class="charCard" type="button"><svg viewBox="0 0 80 80" aria-hidden="true">
+      <path d="M16 78 L24 44 L56 44 L64 78 Z" fill="#1c1426"/>
+      <path d="M24 58 L31 50 L34 66 L27 70Z M56 58 L49 50 L46 66 L53 70Z" fill="#7a4fb0"/>
+      <circle cx="40" cy="35" r="20" fill="#f6dcc8"/>
+      <path d="M18 46 Q13 14 40 13 Q67 14 62 46 Q65 62 57 66 Q61 42 51 26 Q40 18 29 26 Q19 42 23 66 Q15 62 18 46Z" fill="#1c1226"/>
+      <g fill="#a55eff" stroke="#d8b8ff" stroke-width="1">
+        <polygon points="40,0 45,13 40,19 35,13"/>
+        <polygon points="27,5 32,15 27,20 22,14"/>
+        <polygon points="53,5 58,14 53,20 48,15"/>
+        <polygon points="17,12 22,19 17,23 12,18"/>
+        <polygon points="63,12 68,18 63,23 58,19"/>
+      </g>
+      <ellipse cx="32" cy="38" rx="4.8" ry="5.8" fill="#fff"/><ellipse cx="48" cy="38" rx="4.8" ry="5.8" fill="#fff"/>
+      <ellipse cx="32" cy="39" rx="3" ry="4" fill="#9a4fe0"/><ellipse cx="48" cy="39" rx="3" ry="4" fill="#9a4fe0"/>
+      <circle cx="33" cy="37" r="1.1" fill="#fff"/><circle cx="49" cy="37" r="1.1" fill="#fff"/>
+      <ellipse cx="41" cy="49" rx="3.2" ry="1.8" fill="#b04a68"/>
+      <polygon points="40,58 44,63 40,69 36,63" fill="#a55eff"/>
+    </svg><b>Morgana</b><span>Dragão de Magia</span><i>tecla 4</i></button>
   </div>
   <div class="controls panel">
     <b>W</b><b>S</b> ou <b>↑</b><b>↓</b> subir e mergulhar &nbsp;·&nbsp; <b>A</b><b>D</b> inclinar e virar<br>
