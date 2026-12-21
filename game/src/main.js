@@ -1533,17 +1533,27 @@ const Game = {
     // --- landing / crash ---
     const groundH = terrainH(this.pos.x, this.pos.z);
     const padDist = Math.hypot(this.pos.x - PAD.x, this.pos.z - PAD.z);
-    const overPad = padDist < 43;
+    const overPad = padDist < 54;
+    // landing assist: over the courtyard the Crystal flares the dragon for you
+    if (overPad && this.pos.y < PAD.y + 46) {
+      this.speed = lerp(this.speed, Math.min(this.speed, 30), dt * 2.6);
+      this.pitch = lerp(this.pitch, Math.max(this.pitch, -0.10), dt * 2.2);
+      this.roll = lerp(this.roll, 0, dt * 2.2);
+      // the courtyard pulls the dragon down into the circle
+      this.pos.y = Math.max(PAD.y + 3.4, this.pos.y - dt * (16 + (this.pos.y - PAD.y) * 0.8));
+      this.pos.x = lerp(this.pos.x, PAD.x, dt * 0.55);
+      this.pos.z = lerp(this.pos.z, PAD.z, dt * 0.55);
+    }
     const floorY = overPad ? PAD.y + 3.4 : groundH + 3.4;
     if (this.pos.y <= floorY) {
-      const gentle = this.speed < 47 && this.pitch > -0.38;
+      const gentle = this.speed < 64 && this.pitch > -0.65;
       if (overPad && gentle) this.finish(true);
       else if (overPad) this.finish(false, 'Pouso duro demais no pátio. Freie com F e aproxime devagar.');
       else this.finish(false, 'O dragão tocou o terreno do vale.');
     }
     // castle collision (keep + walls, generous box)
     if (Math.abs(this.pos.x) < 118 && this.pos.z < CASTLE.z + 112 && this.pos.z > CASTLE.z - 112 &&
-        this.pos.y < 150 && padDist > 50) {
+        this.pos.y < 92 && padDist > 64) {
       this.finish(false, 'As torres de Camelot não perdoam.');
     }
     // viewers drift with the show
@@ -1874,6 +1884,15 @@ document.getElementById('exitBtn').addEventListener('click', e => {
 });
 document.getElementById('exitBtn').addEventListener('mousedown', e => e.stopPropagation());
 document.getElementById('exitBtn').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+document.getElementById('againBtn').addEventListener('click', e => { e.stopPropagation(); Game.start(); });
+document.getElementById('homeBtn').addEventListener('click', e => {
+  e.stopPropagation(); document.getElementById('exitBtn').click();
+});
+['againBtn','homeBtn'].forEach(id => {
+  const b = document.getElementById(id);
+  b.addEventListener('mousedown', e => e.stopPropagation());
+  b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+});
 if (SHOT) stageShot(SHOT);
 else { Game.reset(); Game.mode = 'title'; }
 

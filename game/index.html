@@ -174,6 +174,13 @@
     #live { top: 10px; left: 10px; } #compass { display: none; }
     #chat { display: none; } #instruments { transform: scale(.82); transform-origin: bottom right; }
   }
+
+  .endBtns { display: flex; gap: 14px; margin-top: 26px; z-index: 12; flex-wrap: wrap; justify-content: center; }
+  .endBtns button { font-family: inherit; font-size: 21px; font-weight: 900; letter-spacing: .08em; cursor: pointer;
+    border-radius: 999px; padding: 13px 38px; }
+  #againBtn { color: #2a1602; background: linear-gradient(180deg,#ffe9a8,#f2b73c); border: 2px solid #fff3cf;
+    box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 26px rgba(255,190,70,.5); }
+  #homeBtn { color: #ffe9a8; background: rgba(20,8,40,.72); border: 1.5px solid rgba(255,215,106,.55); }
 </style>
 </head>
 <body class="poster">
@@ -257,7 +264,7 @@
   <div class="kicker" id="endKicker">Transmissão encerrada</div>
   <h1 id="endTitle">Pouso lendário!</h1>
   <div id="endStats"></div>
-  <div class="start">APERTE R PARA VOAR DE NOVO</div>
+  <div class="endBtns"><button id="againBtn" type="button">▶ Voar de novo</button><button id="homeBtn" type="button">Tela inicial</button></div>
 </div>
 
 <p id="status" role="status" aria-live="polite"></p>
