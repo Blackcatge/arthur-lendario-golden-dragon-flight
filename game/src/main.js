@@ -1246,13 +1246,13 @@ window.addEventListener('mousemove', e => {
   mouseSteer.y = (e.clientY / window.innerHeight) * 2 - 1;
   mouseSteer.active = true;
 });
-window.addEventListener('mousedown', () => { mouseFire = true; Game.onTap(); });
+window.addEventListener('mousedown', e => { if (Game.mode === 'flying') mouseFire = true; });
 window.addEventListener('mouseup', () => { mouseFire = false; });
 window.addEventListener('touchstart', e => {
   const t = e.touches[0];
   mouseSteer.x = (t.clientX / window.innerWidth) * 2 - 1;
   mouseSteer.y = (t.clientY / window.innerHeight) * 2 - 1;
-  mouseSteer.active = true; Game.onTap();
+  mouseSteer.active = true;
 }, { passive: true });
 window.addEventListener('touchmove', e => {
   const t = e.touches[0];
@@ -1414,6 +1414,7 @@ const Game = {
   onKey(code) {
     if (code === 'Enter' && this.mode !== 'flying') this.start();
     if (code === 'KeyR' && this.mode !== 'title') this.start();
+    if (code === 'Escape' && this.mode !== 'title') document.getElementById('exitBtn').click();
     if (code === 'KeyC' && this.mode === 'flying') {
       this.cockpit = !this.cockpit;
       visor.visible = this.cockpit;
@@ -1445,6 +1446,7 @@ const Game = {
   update(dt, t) {
     if (this.mode !== 'flying' || this.paused) return;
     this.time += dt;
+    if (this.time >= 180) { this.finish(false, 'O tempo da transmissão acabou (3:00).'); return; }
     // --- controls: keyboard first, mouse as a gentle co-pilot ---
     let pitchIn = 0, rollIn = 0;
     if (keys.KeyW || keys.ArrowUp) pitchIn += 1;
@@ -1697,14 +1699,20 @@ function animateWorld(t, dt) {
       r.group.scale.setScalar(s);
       if (s <= 0.01) r.group.visible = false;
     } else if (r === next) {
-      const pulse = 1 + Math.sin(t * 4.6) * 0.045;
+      const pulse = 1.14 + Math.sin(t * 5.2) * 0.07;
       r.group.scale.setScalar(pulse);
-      r.hoop.material.emissive.setHex(0xff9a1e);
-      r.hoop.material.color.setHex(0xffd76a);
-      r.beacon.material.opacity = 0.075 + Math.sin(t * 4.6) * 0.025;
-      r.beacon.material.color.setHex(0xffd76a);
+      r.hoop.material.emissive.setHex(0xff7a00);
+      r.hoop.material.emissiveIntensity = 2.6 + Math.sin(t * 5.2) * 0.9;
+      r.hoop.material.color.setHex(0xffe9a8);
+      r.inner.material.emissive.setHex(0xffb02e);
+      r.beacon.material.opacity = 0.30 + Math.sin(t * 5.2) * 0.10;
+      r.beacon.material.color.setHex(0xffb02e);
+      r.halo.material.color.setHex(0xffb02e); r.halo.material.opacity = 0.55;
     } else {
-      r.beacon.material.opacity = 0.02;
+      r.group.scale.setScalar(0.92);
+      r.hoop.material.emissive.setHex(0x1499c9); r.hoop.material.emissiveIntensity = 1;
+      r.hoop.material.color.setHex(0x54d8f2);
+      r.beacon.material.opacity = 0.015; r.halo.material.opacity = 0.18;
     }
   }
   // chimney smoke drifting up from the village
@@ -1774,7 +1782,7 @@ function updateHUD(dt) {
   hud.hdgCard.textContent = cardinalOf(heading);
   hud.ringCount.textContent = Game.ringsPassed;
   hud.score.textContent = Game.score.toLocaleString('pt-BR');
-  hud.clock.textContent = Math.floor(Game.time / 60) + ':' + String(Math.floor(Game.time % 60)).padStart(2, '0');
+  const left = Math.max(0, 180 - Game.time); hud.clock.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'); hud.clock.style.color = left < 30 ? '#ff5d5d' : '';
   hud.viewers.textContent = '👁 ' + Game.viewers.toLocaleString('pt-BR');
   hud.vigorFill.style.width = Game.vigor.toFixed(0) + '%';
   hud.vigorPct.textContent = Math.round(Game.vigor) + '%';
@@ -1856,6 +1864,16 @@ document.querySelectorAll('.charCard').forEach((card, i) => {
   });
   card.addEventListener('mousedown', e => e.stopPropagation());
 });
+document.getElementById('startBtn').addEventListener('click', e => { e.stopPropagation(); Game.start(); });
+document.getElementById('startBtn').addEventListener('mousedown', e => e.stopPropagation());
+document.getElementById('startBtn').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+document.getElementById('exitBtn').addEventListener('click', e => {
+  e.stopPropagation(); Game.reset(); Game.mode = 'title'; Game.paused = false;
+  hud.title.classList.remove('hidden'); document.body.classList.add('poster');
+  toast('Transmissão encerrada');
+});
+document.getElementById('exitBtn').addEventListener('mousedown', e => e.stopPropagation());
+document.getElementById('exitBtn').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
 if (SHOT) stageShot(SHOT);
 else { Game.reset(); Game.mode = 'title'; }
 

@@ -144,6 +144,36 @@
   #title .start { position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%);
     margin: 0; font-size: 23px; white-space: nowrap; }
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  #startBtn { position: absolute; bottom: 78px; left: 50%; transform: translateX(-50%); z-index: 12;
+    font-family: inherit; font-size: 26px; font-weight: 900; letter-spacing: .14em; cursor: pointer;
+    color: #2a1602; background: linear-gradient(180deg,#ffe9a8,#f2b73c); border: 2px solid #fff3cf;
+    border-radius: 999px; padding: 14px 54px; box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 26px rgba(255,190,70,.5); }
+  #startBtn:active { transform: translateX(-50%) scale(.96); }
+  #exitBtn { position: fixed; top: 86px; right: 16px; z-index: 20; font-family: inherit; cursor: pointer;
+    font-size: 15px; font-weight: 800; color: #ffe9a8; background: rgba(20,8,40,.72);
+    border: 1.5px solid rgba(255,215,106,.55); border-radius: 999px; padding: 9px 18px; }
+  body.poster #exitBtn { display: none; }
+  #marker .diamond { color: #ffb02e; font-size: 30px; text-shadow: 0 0 14px #ff9a1e, 0 0 30px rgba(255,154,30,.8); }
+  @media (max-width: 700px) {
+    #title { padding-top: 10px; }
+    #title h1 { font-size: 13.5vw; }
+    .kicker { font-size: 11px; letter-spacing: .28em; }
+    .heroArt { height: 26%; bottom: auto; top: 21%; right: 1%; opacity: .95; }
+    .heroArt.left { height: 22%; top: 23%; left: 1%; bottom: auto; }
+    #title .subtitle { font-size: 14px; max-width: 92vw; padding: 8px 12px; margin-top: 4px; }
+    #charSelect { gap: 6px; margin-top: 10px; max-width: 98vw; }
+    .charCard { width: 22.5vw; padding: 7px 2px 6px; border-radius: 12px; }
+    .charCard img { height: 62px; }
+    .charCard b { font-size: 13px; } .charCard span { font-size: 9.5px; } .charCard i { display: none; }
+    #title .controls { display: none; }
+    #startBtn { bottom: 26px; font-size: 23px; padding: 13px 46px; }
+    #exitBtn { top: auto; bottom: 18px; right: 12px; }
+    #objective { top: 10px; right: 10px; padding: 7px 11px; }
+    #objective .rings { font-size: 18px; }
+    #live { top: 10px; left: 10px; } #compass { display: none; }
+    #chat { display: none; } #instruments { transform: scale(.82); transform-origin: bottom right; }
+  }
 </style>
 </head>
 <body class="poster">
@@ -160,7 +190,7 @@
 
 <div id="objective" class="panel">
   <div class="rings">◍ <span id="ringCount">0</span>/8 anéis</div>
-  <div class="meta"><span id="clock">0:00</span> · <span id="score">0</span> pts · pouse em Camelot</div>
+  <div class="meta">⏱ <span id="clock">3:00</span> · <span id="score">0</span> pts · pouse em Camelot</div>
 </div>
 
 <div id="chat" class="panel"></div>
@@ -181,10 +211,11 @@
 <div id="reticle">＋</div>
 <div id="marker"><div class="diamond">◆</div><div id="markerDist">0 m</div></div>
 <div id="toast"></div>
+<button id="exitBtn" type="button" title="Encerrar e voltar à tela inicial">✕ Sair</button>
 
 <div id="title" class="overlay">
-  <img class="heroArt left" src="assets/lenora.png" alt="">
-  <img class="heroArt" src="assets/arthur.png" alt="">
+  <img class="heroArt left" src="assets/lenora-card.png" alt="">
+  <img class="heroArt" src="assets/arthur-card.png" alt="">
   <div class="kicker">Transmissão ao vivo do Cristal</div>
   <div class="logo">
     <div class="trail red"></div><div class="trail dark"></div><div class="trail blue"></div>
@@ -219,7 +250,7 @@
     <b>Shift</b> disparada &nbsp;·&nbsp; <b>Espaço</b> bater asas &nbsp;·&nbsp; <b>F</b> frear &nbsp;·&nbsp;
     <b>X</b> sopro de fogo &nbsp;·&nbsp; <b>C</b> visor do Cristal &nbsp;·&nbsp; mouse ou toque arrastando também pilota
   </div>
-  <div class="start">CLIQUE OU APERTE ENTER PARA VOAR</div>
+  <button id="startBtn" type="button">▶ VOAR</button>
 </div>
 
 <div id="end" class="overlay hidden">
